@@ -64,3 +64,8 @@ Servono JDK 17 o successivo e Android SDK 36.
 
 I test dell'app salvano le schermate in `app/build/screenshots`. `app/debug.keystore` è una chiave
 di solo sviluppo, uguale per tutte le build di prova; per il Play Store ne serve una privata.
+
+## Licenza
+
+SPL Sense è software libero, distribuito con licenza [GNU GPL versione 3](LICENSE).
+Le librerie usate (AndroidX, CameraX, Kotlin) hanno licenza Apache 2.0, compatibile con la GPL 3.
