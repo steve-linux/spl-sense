@@ -59,6 +59,13 @@ class ReportPdf(private val context: Context, private val summary: SessionSummar
                 R.string.freq_title, info.frequencyCorrection.replace("octaves", context.getString(R.string.report_bands_correction)), y,
             )
         }
+        summary.alert?.let {
+            y = canvas.field(
+                R.string.alert_title,
+                context.getString(R.string.report_alert, it.rule.thresholdDb, it.events, duration(it.secondsAbove)),
+                y,
+            )
+        }
         if (note.isNotBlank()) y = canvas.field(R.string.report_note, note.trim(), y, maxLines = 4)
 
         y += 8

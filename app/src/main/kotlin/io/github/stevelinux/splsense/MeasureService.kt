@@ -1,6 +1,7 @@
 package io.github.stevelinux.splsense
 
 import android.Manifest
+import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -12,9 +13,12 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.VibrationEffect
+import android.os.Vibrator
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import io.github.stevelinux.splsense.ui.db
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -22,6 +26,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.text.DateFormat
+import java.util.Date
 
 /** Keeps the measurement alive while the screen is off. */
 class MeasureService : Service() {
@@ -51,7 +57,9 @@ class MeasureService : Service() {
         meter.start()
         watcher?.cancel()
         watcher = scope.launch {
+            val alerts = launch { meter.alerts.collect(::onAlert) }
             meter.state.first { !it.running }
+            alerts.cancel()
             stopSelf()
         }
         return START_NOT_STICKY
@@ -63,13 +71,46 @@ class MeasureService : Service() {
         super.onDestroy()
     }
 
+    /** Silent on purpose: the microphone would pick up any sound the phone makes. */
+    private fun onAlert(level: Double) {
+        val settings = (application as SplSenseApp).settings.alert
+        if (settings.vibrate) {
+            val vibrator = getSystemService(Vibrator::class.java)
+            vibrator?.vibrate(VibrationEffect.createOneShot(300, VibrationEffect.DEFAULT_AMPLITUDE))
+        }
+        val process = ActivityManager.RunningAppProcessInfo().also(ActivityManager::getMyMemoryState)
+        val onScreen = process.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+        if (onScreen) return
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(
+            NotificationChannel(ALERT_CHANNEL_ID, getString(R.string.alert_title), NotificationManager.IMPORTANCE_HIGH)
+                .apply {
+                    setSound(null, null)
+                    enableVibration(false)
+                },
+        )
+        val time = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date())
+        manager.notify(
+            ALERT_NOTIFICATION_ID,
+            NotificationCompat.Builder(this, ALERT_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_spectrum)
+                .setContentTitle(getString(R.string.alert_notification, settings.rule.thresholdDb))
+                .setContentText(getString(R.string.alert_notification_text, level.db(), time))
+                .setContentIntent(openApp())
+                .setAutoCancel(true)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .build(),
+        )
+    }
+
+    private fun openApp(): PendingIntent = PendingIntent.getActivity(
+        this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+    )
+
     private fun notification(): Notification {
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, getString(R.string.channel_name), NotificationManager.IMPORTANCE_LOW),
-        )
-        val open = PendingIntent.getActivity(
-            this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
         val stop = PendingIntent.getService(
             this, 1, Intent(this, MeasureService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE,
@@ -77,7 +118,7 @@ class MeasureService : Service() {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_spectrum)
             .setContentTitle(getString(R.string.notification_title))
-            .setContentIntent(open)
+            .setContentIntent(openApp())
             .addAction(0, getString(R.string.notification_stop), stop)
             .setOngoing(true)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
@@ -88,6 +129,8 @@ class MeasureService : Service() {
         private const val ACTION_STOP = "stop"
         private const val CHANNEL_ID = "measure"
         private const val NOTIFICATION_ID = 1
+        private const val ALERT_CHANNEL_ID = "alert"
+        private const val ALERT_NOTIFICATION_ID = 2
 
         fun start(context: Context) =
             ContextCompat.startForegroundService(context, Intent(context, MeasureService::class.java))

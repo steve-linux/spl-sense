@@ -3,12 +3,19 @@
 Fonometro per Android con calibrazione. Senza pubblicità, account né accesso a Internet:
 l'audio viene analizzato sul telefono e non viene mai registrato.
 
+## Scaricare
+
+L'APK è nella pagina [Releases](https://github.com/steve-linux/spl-sense/releases/latest). Serve Android 8 o
+successivo; al primo avvio Android chiede di consentire l'installazione da questa origine.
+
 ## Funzioni
 
 - Livello in tempo reale con ponderazione A, C o Z e costante di tempo Fast o Slow
 - Sei visualizzazioni a scelta: arco, ago, cifre grandi, barre A/C/Z, andamento, tabella
 - Leq, minimo, massimo, picco C, L10, L50 e L90
-- Spettro in terzi d'ottava da 31,5 Hz a 16 kHz, frequenza dominante e spettrogramma
+- Spettro in terzi d'ottava da 31,5 Hz a 16 kHz e spettrogramma
+- Spettro FFT con righe ogni 2,9 Hz, media, tenuta dei massimi, cursore ed elenco dei toni principali
+- Avviso di soglia silenzioso, a schermo o con notifica, con numero e durata dei superamenti
 - Dose NIOSH e OSHA, LEX,8h
 - Calibrazione per confronto con uno strumento di riferimento, con avviso se il suono non è costante
 - Taratura automatica: la fotocamera legge il display di un fonometro professionale
@@ -77,8 +84,10 @@ Servono JDK 17 o successivo e Android SDK 36.
 ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug
 ```
 
-I test dell'app salvano le schermate in `app/build/screenshots`. `app/debug.keystore` è una chiave
-di solo sviluppo, uguale per tutte le build di prova; per il Play Store ne serve una privata.
+I test dell'app salvano le schermate in `app/build/screenshots`.
+
+Gli APK pubblicati sono firmati con una chiave privata che non è nel repository. Una versione compilata da te
+ha una firma diversa, quindi per passare dall'una all'altra bisogna disinstallare l'app.
 
 ## Licenza
 

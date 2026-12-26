@@ -4,4 +4,9 @@ build/
 local.properties
 .idea/
 *.iml
+<<<<<<< HEAD
 .netlify/
+=======
+*.keystore
+*.jks
+>>>>>>> origin/main

@@ -130,4 +130,27 @@
     <string name="auto_quiet">The sound is too quiet for a reliable calibration. Raise it above 60 dB.</string>
     <string name="auto_inconsistent">The two readings do not follow each other. Check weighting and speed, bring the microphones closer and use a steady sound.</string>
     <string name="auto_not_linear">The difference changes with the level, so one correction is not enough. Repeat with a steady sound at the level you usually measure.</string>
+    <string name="view_thirds">Third octaves</string>
+    <string name="fft_title">FFT spectrum (dBZ)</string>
+    <string name="fft_cursor_hint">Tap or drag sideways on the graph to read a frequency.</string>
+    <string name="fft_cursor">%1$s: %2$s dBZ</string>
+    <string name="fft_average">Averaging</string>
+    <string name="fft_live">Off</string>
+    <string name="fft_hold">Hold maximum</string>
+    <string name="fft_reset">Reset</string>
+    <string name="fft_peaks">Main tones</string>
+    <string name="fft_no_peaks">No tone stands out from the noise.</string>
+    <string name="fft_note">Lines 2.9 Hz apart, Hann window. A steady tone shows its own level; noise shows the level of each line.</string>
+    <string name="alert_title">Threshold alert</string>
+    <string name="alert_enable">Alert at %1$d dBA</string>
+    <string name="alert_threshold">Alert threshold</string>
+    <string name="alert_hold">When it stays there for</string>
+    <string name="alert_vibrate">Vibrate too</string>
+    <string name="alert_events">Events</string>
+    <string name="alert_time">Time above</string>
+    <string name="alert_note">The alert makes no sound, because the microphone would measure it. Vibration may also disturb the reading for a moment. With the screen off you get a notification.</string>
+    <string name="alert_active">Above the %1$d dBA threshold</string>
+    <string name="alert_notification">Above %1$d dBA</string>
+    <string name="alert_notification_text">%1$s dBA at %2$s</string>
+    <string name="report_alert">%1$d dBA, exceeded %2$d times, %3$s in total</string>
 </resources>

@@ -12,6 +12,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -31,6 +35,7 @@ private const val TOP_DB = 120.0
 
 @Composable
 fun SpectrumScreen(state: MeterState, onToggle: () -> Unit) {
+    var fft by rememberSaveable { mutableStateOf(false) }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -43,8 +48,14 @@ fun SpectrumScreen(state: MeterState, onToggle: () -> Unit) {
                 stringResource(R.string.dominant),
                 String.format(Locale.getDefault(), "%.0f Hz", frame.dominantHz),
             )
-            Panel(stringResource(R.string.bands_title)) {
-                Bands(frame.bands, Modifier.fillMaxWidth().height(240.dp).padding(top = 12.dp))
+            val thirds = stringResource(R.string.view_thirds)
+            Choice(listOf(false, true), fft, { if (it) "FFT" else thirds }, { fft = it }, Modifier.fillMaxWidth())
+            if (fft) {
+                FftPanel(frame)
+            } else {
+                Panel(stringResource(R.string.bands_title)) {
+                    Bands(frame.bands, Modifier.fillMaxWidth().height(240.dp).padding(top = 12.dp))
+                }
             }
             Panel(stringResource(R.string.spectrogram_title)) {
                 Spectrogram(

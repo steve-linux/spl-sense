@@ -2,9 +2,16 @@ package io.github.stevelinux.splsense
 
 import android.content.Context
 import androidx.core.content.edit
+import io.github.stevelinux.splsense.core.AlertRule
 import io.github.stevelinux.splsense.core.Speed
 import io.github.stevelinux.splsense.core.Weighting
 import io.github.stevelinux.splsense.ui.LevelDisplay
+
+data class AlertSettings(
+    val enabled: Boolean = false,
+    val rule: AlertRule = AlertRule(thresholdDb = 85, holdSeconds = 5),
+    val vibrate: Boolean = false,
+)
 
 class Settings(context: Context) {
     private val screen = context.getSharedPreferences("display", Context.MODE_PRIVATE)
@@ -21,6 +28,25 @@ class Settings(context: Context) {
     var display: LevelDisplay
         get() = LevelDisplay.entries.find { it.name == screen.getString("level_display", null) } ?: LevelDisplay.ARC
         set(value) = screen.edit { putString("level_display", value.name) }
+
+    var alert: AlertSettings
+        get() {
+            val default = AlertSettings()
+            return AlertSettings(
+                enabled = screen.getBoolean("alert", default.enabled),
+                rule = AlertRule(
+                    screen.getInt("alert_threshold", default.rule.thresholdDb),
+                    screen.getInt("alert_hold", default.rule.holdSeconds),
+                ),
+                vibrate = screen.getBoolean("alert_vibrate", default.vibrate),
+            )
+        }
+        set(value) = screen.edit {
+            putBoolean("alert", value.enabled)
+            putInt("alert_threshold", value.rule.thresholdDb)
+            putInt("alert_hold", value.rule.holdSeconds)
+            putBoolean("alert_vibrate", value.vibrate)
+        }
 
     /** Input chosen by the user, or null to follow the system. */
     var inputKey: String?

@@ -30,6 +30,8 @@ data class SessionSummary(
     val oshaDose: Double,
     /** Average third-octave levels, null if the session was interrupted. */
     val bands: List<Double>?,
+    /** Final state of the threshold alert, null if it was off. */
+    val alert: AlertStatus?,
     /** LAeq values for plotting, each covering one or more seconds. */
     val curve: List<Double>,
 )
@@ -52,8 +54,13 @@ object SessionCsv {
     fun row(r: SecondRecord) =
         "${r.second},${format(r.laeq)},${format(r.lafMax)},${format(r.lcPeak)}\n"
 
-    /** Last line of a session that ended normally. */
-    fun footer(averageBands: List<Double>) = "# bands_dbz=${averageBands.joinToString(";", transform = ::format)}\n"
+    /** Last lines of a session that ended normally. */
+    fun footer(averageBands: List<Double>, alert: AlertStatus? = null) = buildString {
+        append("# bands_dbz=${averageBands.joinToString(";", transform = ::format)}\n")
+        if (alert != null) {
+            append("# alert=${alert.rule.thresholdDb};${alert.rule.holdSeconds};${alert.events};${alert.secondsAbove}\n")
+        }
+    }
 
     /** Null when the file holds no complete row. */
     fun summarize(lines: Sequence<String>, maxPoints: Int = 300): SessionSummary? {
@@ -125,6 +132,8 @@ object SessionCsv {
             oshaDose = osha.percent,
             bands = meta["bands_dbz"]?.split(";")?.mapNotNull { it.toDoubleOrNull() }
                 ?.takeIf { it.size == SpectrumAnalyzer.LABELS.size },
+            alert = meta["alert"]?.split(";")?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 4 }
+                ?.let { AlertStatus(AlertRule(it[0], it[1]), events = it[2], secondsAbove = it[3]) },
             curve = curve.map { 10 * log10(it) },
         )
     }

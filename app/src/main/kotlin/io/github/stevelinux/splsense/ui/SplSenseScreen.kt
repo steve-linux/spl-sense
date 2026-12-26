@@ -56,6 +56,7 @@ fun SplSenseScreen(app: SplSenseApp) {
     var weighting by remember { mutableStateOf(app.settings.weighting) }
     var speed by remember { mutableStateOf(app.settings.speed) }
     var display by remember { mutableStateOf(app.settings.display) }
+    var alert by remember { mutableStateOf(app.settings.alert) }
     val toggle = rememberToggle(app, state.running)
 
     val view = LocalView.current
@@ -90,10 +91,11 @@ fun SplSenseScreen(app: SplSenseApp) {
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (tab) {
                 Tab.MEASURE -> MeasureScreen(
-                    state, weighting, speed, display,
+                    state, weighting, speed, display, alert,
                     onWeighting = { weighting = it; app.settings.weighting = it },
                     onSpeed = { speed = it; app.settings.speed = it },
                     onDisplay = { display = it; app.settings.display = it },
+                    onAlert = { alert = it; app.meter.setAlert(it) },
                     onToggle = toggle,
                     onCamera = { fullScreen = FullScreen.CAMERA },
                 )

@@ -12,25 +12,14 @@ android {
         applicationId = "io.github.stevelinux.splsense"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.3.0"
-    }
-
-    signingConfigs {
-        // Shared debug key, so every test build installs over the previous one.
-        getByName("debug") {
-            storeFile = file("debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
+        versionCode = 4
+        versionName = "0.4.0"
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            // Kept as tested: shrinking could remove code that only runs on real devices.
+            isMinifyEnabled = false
         }
     }
 
