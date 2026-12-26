@@ -34,7 +34,7 @@
     slider.setAttribute('aria-valuetext', text + ' dBA');
     needle.setAttribute('transform', `rotate(${angle(db)} ${CX} ${CY})`);
     // Stesse soglie di levelColor() nell'app.
-    hero.dataset.zone = db < 70 ? 'mint' : db < 85 ? 'amber' : 'red';
+    hero.dataset.zone = db < 70 ? 'low' : db < 85 ? 'amber' : 'red';
   };
   slider.addEventListener('input', show);
   show();
