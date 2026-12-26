@@ -2,6 +2,8 @@
 
 Versione dell'app: **0.4.1** · Android 8 o successivo
 
+**[Scarica il manuale in PDF](https://github.com/steve-linux/spl-sense/raw/main/docs/SPL-Sense-manuale.pdf)**
+
 SPL Sense trasforma il telefono in un fonometro: misura il livello sonoro in decibel, analizza le
 frequenze, salva le misure e le esporta. Questo manuale spiega ogni schermata, la calibrazione e il
 significato dei valori.
