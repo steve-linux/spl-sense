@@ -1,7 +1,7 @@
 @font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format("woff2")}
 @font-face{font-family:"Barlow Semi Condensed";font-weight:700;font-display:swap;src:url(fonts/barlow-semi-condensed-latin-700-normal.woff2) format("woff2")}
-:root{color-scheme:light;--ink:#060d1f;--deep:#0c1a38;--line:#1d3157;--top:#00f5ff;--low:#00c2ff;--ice:#e9f9ff;--mist:#a8bad6;--head:"Barlow Semi Condensed","Arial Narrow",sans-serif}
+:root{color-scheme:light;--ink:#060d1f;--deep:#0c1a38;--line:#1d3157;--top:#04f0fd;--low:#02cdfa;--ice:#e9f9ff;--mist:#a8bad6;--head:"Barlow Semi Condensed","Arial Narrow",sans-serif}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{margin:0;background:#fff;color:var(--ink);font:400 17px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
