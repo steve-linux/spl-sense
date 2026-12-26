@@ -1,0 +1,82 @@
+package io.github.stevelinux.splsense
+
+import android.content.Context
+import android.content.Intent
+import androidx.core.content.FileProvider
+import io.github.stevelinux.splsense.core.SecondRecord
+import io.github.stevelinux.splsense.core.SessionCsv
+import io.github.stevelinux.splsense.core.SessionInfo
+import io.github.stevelinux.splsense.core.SessionSummary
+import java.io.File
+import java.io.IOException
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+data class SavedSession(val file: File, val summary: SessionSummary)
+
+/** Sessions as CSV files in private storage. */
+class SessionStore(private val context: Context) {
+    private val directory get() = File(context.filesDir, "sessions").apply { mkdirs() }
+
+    /** The session being written, left out of [list] until [closeActive]. */
+    @Volatile
+    private var active: File? = null
+
+    fun open(info: SessionInfo): Writer {
+        val name = SimpleDateFormat("yyyyMMdd-HHmmss-SSS", Locale.ROOT).format(Date(info.startedAtMillis))
+        val file = File(directory, "spl-sense-$name.csv")
+        active = file
+        return Writer(file, info)
+    }
+
+    fun closeActive() {
+        active = null
+    }
+
+    fun list(): List<SavedSession> = directory.listFiles { f -> f.extension == "csv" }.orEmpty()
+        .filter { it != active }
+        .sortedByDescending { it.name }
+        .mapNotNull { file ->
+            try {
+                file.useLines { SessionCsv.summarize(it) }?.let { SavedSession(file, it) }
+            } catch (_: IOException) {
+                null
+            }
+        }
+
+    fun delete(session: SavedSession) {
+        session.file.delete()
+    }
+
+    fun shareIntent(session: SavedSession): Intent {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", session.file)
+        val send = Intent(Intent.ACTION_SEND)
+            .setType("text/csv")
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        send.clipData = android.content.ClipData.newRawUri(null, uri)
+        return Intent.createChooser(send, null)
+    }
+
+    /** Appends rows as they are measured; the file appears with the first one. */
+    class Writer(private val file: File, private val info: SessionInfo) {
+        private var started = false
+
+        fun append(record: SecondRecord) {
+            try {
+                if (!started) {
+                    file.writeText(SessionCsv.header(info))
+                    started = true
+                }
+                file.appendText(SessionCsv.row(record))
+            } catch (_: IOException) {
+                // A full disk must not stop the live reading.
+            }
+        }
+
+        fun discard() {
+            file.delete()
+        }
+    }
+}

@@ -1,0 +1,163 @@
+package io.github.stevelinux.splsense
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.activity.ComponentActivity
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.stevelinux.splsense.core.CalibrationReading
+import io.github.stevelinux.splsense.core.LevelMeter
+import io.github.stevelinux.splsense.core.Snapshot
+import io.github.stevelinux.splsense.core.Speed
+import io.github.stevelinux.splsense.core.SessionInfo
+import io.github.stevelinux.splsense.core.SpectrumAnalyzer
+import io.github.stevelinux.splsense.core.SpectrumFrame
+import io.github.stevelinux.splsense.core.Weighting
+import io.github.stevelinux.splsense.ui.CalibrationScreen
+import io.github.stevelinux.splsense.ui.SplSenseScreen
+import io.github.stevelinux.splsense.ui.SplSenseTheme
+import io.github.stevelinux.splsense.ui.HistoryScreen
+import io.github.stevelinux.splsense.ui.MeasureScreen
+import io.github.stevelinux.splsense.ui.SpectrumScreen
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import java.io.File
+import java.util.Random
+import kotlin.math.PI
+import kotlin.math.sin
+
+/** Shows every screen with realistic data and saves it to build/screenshots. */
+@RunWith(AndroidJUnit4::class)
+@Config(qualifiers = "+it-night")
+class ScreenTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val app get() = compose.activity.application as SplSenseApp
+
+    @Test
+    fun `navigation reaches every tab`() {
+        compose.setContent { SplSenseTheme { SplSenseScreen(app) } }
+        compose.onNodeWithTag("level").assertTextEquals("–")
+        save("start")
+        compose.onNodeWithText("Spettro").performClick()
+        compose.onNodeWithText("Avvia una misura per vedere lo spettro.").assertIsDisplayed()
+        compose.onNodeWithText("Storico").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Calibrazione").performClick()
+        compose.onNodeWithText("Automatico (scelto da Android)").assertIsDisplayed()
+    }
+
+    @Test
+    fun measure() {
+        val state = measured(94.0)
+        show { MeasureScreen(state, Weighting.A, Speed.FAST, {}, {}, {}) }
+        compose.onNodeWithText("Ferma e salva").assertIsDisplayed()
+        save("measure")
+        compose.onNodeWithText("LEX,8h").performScrollTo()
+        save("measure-bottom")
+    }
+
+    @Test
+    @Config(qualifiers = "+notnight")
+    fun measureLight() {
+        val state = measured(74.0)
+        show { MeasureScreen(state, Weighting.C, Speed.SLOW, {}, {}, {}) }
+        save("measure-light")
+    }
+
+    @Test
+    @Config(qualifiers = "+w320dp-h640dp", fontScale = 1.3f)
+    fun measureSmallScreenLargeText() {
+        val state = measured(108.0)
+        show { MeasureScreen(state, Weighting.A, Speed.FAST, {}, {}, {}) }
+        save("measure-small")
+    }
+
+    @Test
+    fun spectrum() {
+        val state = measured(80.0)
+        show { SpectrumScreen(state) {} }
+        save("spectrum")
+    }
+
+    @Test
+    fun calibration() {
+        val state = measured(80.0).copy(captureResult = CalibrationReading(88.2, 2.4))
+        show { CalibrationScreen(state, Weighting.A, app.meter, null) {} }
+        save("calibration")
+        compose.onNodeWithText("Applica la correzione").performScrollTo()
+        compose.onNodeWithText("Misurati 88,2 dB, correzione +7,3 dB").assertIsDisplayed()
+        save("calibration-result")
+    }
+
+    @Test
+    fun history() {
+        val writer = app.sessions.open(SessionInfo(1_798_270_000_000, "UNPROCESSED", "built-in", 130.0, true))
+        LevelMeter(RATE, 100.0).process(noise(90)).forEach(writer::append)
+        app.sessions.closeActive()
+        show { HistoryScreen(app.sessions, running = false) }
+        compose.waitUntil(5000) {
+            compose.onAllNodes(androidx.compose.ui.test.hasText("Esporta CSV")).fetchSemanticsNodes().isNotEmpty()
+        }
+        save("history")
+        compose.onNodeWithText("Elimina").performClick()
+        compose.onNodeWithText("Eliminare questa sessione?").assertIsDisplayed()
+    }
+
+    private fun show(content: @Composable () -> Unit) =
+        compose.setContent { SplSenseTheme { Surface(content = content) } }
+
+    private fun measured(offset: Double): MeterState {
+        val meter = LevelMeter(RATE, offset)
+        val analyzer = SpectrumAnalyzer(RATE, offset)
+        val trace = ArrayList<Snapshot>()
+        var frame: SpectrumFrame? = null
+        noise(60).toList().chunked(RATE / 10).forEach { chunk ->
+            val block = chunk.toFloatArray()
+            meter.process(block)
+            analyzer.process(block)?.let { frame = it }
+            meter.snapshot()?.let(trace::add)
+        }
+        return MeterState(
+            running = true,
+            microphone = Microphone("raw/builtin", null, unprocessed = true, correctionDb = 1.5),
+            snapshot = trace.last(),
+            spectrum = frame,
+            trace = trace,
+        )
+    }
+
+    private fun noise(seconds: Int): FloatArray {
+        val random = Random(1)
+        var low = 0.0
+        return FloatArray(seconds * RATE) {
+            low += 0.05 * (random.nextGaussian() - low)
+            val swell = 0.05 + 0.2 * sin(PI * it / RATE / 9) * sin(PI * it / RATE / 9)
+            (swell * low + 0.01 * sin(2 * PI * 440 * it / RATE)).toFloat()
+        }
+    }
+
+    private fun save(name: String) {
+        compose.waitForIdle()
+        val view = compose.activity.window.decorView
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        compose.runOnUiThread { view.draw(Canvas(bitmap)) }
+        val file = File("build/screenshots/$name.png").apply { parentFile!!.mkdirs() }
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private companion object {
+        const val RATE = 48000
+    }
+}
