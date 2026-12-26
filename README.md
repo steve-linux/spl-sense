@@ -84,3 +84,8 @@ di solo sviluppo, uguale per tutte le build di prova; per il Play Store ne serve
 
 SPL Sense è software libero, distribuito con licenza [GNU GPL versione 3](LICENSE).
 Le librerie usate (AndroidX, CameraX, Kotlin) hanno licenza Apache 2.0, compatibile con la GPL 3.
+
+## Sito
+
+La cartella `site` contiene il sito, in HTML statico senza compilazione. `netlify.toml` indica a Netlify
+di pubblicarla così com'è. Il download dell'app rimanda alle versioni pubblicate su GitHub.

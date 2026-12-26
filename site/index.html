@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SPL Sense, fonometro per Android</title>
+<meta name="description" content="Fonometro gratuito e open source per Android, da calibrare con uno strumento di riferimento. Senza pubblicità, account né accesso a Internet.">
+<meta property="og:title" content="SPL Sense, fonometro per Android">
+<meta property="og:description" content="Gratuito e open source, da calibrare con uno strumento di riferimento. Senza pubblicità né accesso a Internet.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="it_IT">
+<meta name="theme-color" content="#7fe3d4">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero" id="hero" data-zone="mint">
+  <div class="in">
+    <nav aria-label="Principale">
+      <a class="name" href="#hero"><svg viewBox="22 16 64 76" aria-hidden="true"><path d="M26 45v18M40 33v42M54 20v68M68 36v36M82 47v14" stroke="currentColor" stroke-width="8" stroke-linecap="round"/></svg>SPL Sense</a>
+      <a href="#calibrazione">Calibrazione</a>
+      <a href="#misure">Misure</a>
+      <a href="#precisione">Precisione</a>
+      <a href="#installazione">Installazione</a>
+    </nav>
+    <div class="top">
+      <div>
+        <h1>Il fonometro per Android da calibrare sul tuo telefono</h1>
+        <p class="lead">Misura il livello sonoro, analizza le frequenze e salva i risultati. È gratuito, open source e senza pubblicità.</p>
+        <div class="get">
+          <a class="btn" href="https://github.com/steve-linux/spl-sense/releases/latest">Scarica da GitHub</a>
+          <a href="https://github.com/steve-linux/spl-sense">Codice sorgente</a>
+        </div>
+        <p class="small">Per Android 8 o successivo. Versione di prova: la precisione non è ancora stata verificata con un fonometro reale.</p>
+      </div>
+      <div class="gauge">
+        <svg viewBox="0 0 640 390" aria-hidden="true">
+          <path class="arc" d="M34.2 220A330 330 0 0 1 605.8 220"/>
+          <g id="scale"></g>
+          <line id="needle" x1="320" y1="205" x2="320" y2="92" transform="rotate(-1.9 320 385)"/>
+          <text id="value" x="320" y="336" font-size="128">68,4</text>
+          <text x="320" y="376" font-size="28">dBA</text>
+        </svg>
+        <label for="level">Dimostrazione: sposta il cursore e cambia il livello</label>
+        <input id="level" type="range" min="20" max="120" step="0.1" value="68.4">
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="band dark">
+  <div class="in">
+    <h2>Sei modi di leggere il livello</h2>
+    <p class="lead soft">Scegli quello che si vede meglio da dove sei. Verde fino a 70 dB, poi ambra, rosso da 85 dB in su.</p>
+    <div class="views">
+      <figure><img src="img/arco.webp" width="548" height="400" alt="Arco con il valore 61,2 dBA al centro"><figcaption>Arco</figcaption></figure>
+      <figure><img src="img/ago.webp" width="548" height="400" alt="Strumento ad ago che segna 79,2 dBA"><figcaption>Ago</figcaption></figure>
+      <figure><img src="img/grande.webp" width="548" height="400" alt="Cifre grandi, 79,2 dBA su fondo ambra"><figcaption>Cifre grandi</figcaption></figure>
+      <figure><img src="img/barre.webp" width="548" height="400" loading="lazy" alt="Tre barre affiancate con i livelli A, C e Z"><figcaption>Barre A, C e Z</figcaption></figure>
+      <figure><img src="img/andamento.webp" width="548" height="400" loading="lazy" alt="Istogramma del livello nel tempo con la linea del Leq"><figcaption>Andamento</figcaption></figure>
+      <figure><img src="img/tabella.webp" width="548" height="400" loading="lazy" alt="Tabella con valori Fast, Slow, Leq, massimi e minimi"><figcaption>Tabella</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="calibrazione">
+  <div class="in split">
+    <div>
+      <h2>Ogni microfono è diverso, quindi si calibra</h2>
+      <p class="lead">Confronta il telefono con un fonometro o un calibratore acustico. L'app conserva una correzione separata per il microfono integrato, quelli USB e le cuffie con filo.</p>
+      <div class="ways">
+        <div><h3>Con la fotocamera</h3><p>Inquadra il display di un fonometro: l'app legge le cifre mentre misura lo stesso suono e calcola la correzione. Le immagini non vengono salvate.</p></div>
+        <div><h3>Scrivendo il livello</h3><p>Riproduci un suono costante, inserisci il valore di riferimento e misura per 5 secondi. Se il suono non era stabile, l'app ti avvisa.</p></div>
+        <div><h3>Per frequenza</h3><p>Carica il file del microfono esterno (.txt, .cal o .frd) oppure correggi le singole bande d'ottava.</p></div>
+      </div>
+    </div>
+    <img class="shot" src="img/calibrazione.webp" width="822" height="1782" loading="lazy" alt="Schermata di calibrazione con livello di riferimento, correzione proposta e avviso di suono non costante">
+  </div>
+</section>
+
+<section class="band dark" id="misure">
+  <div class="in split rev">
+    <img class="shot" src="img/spettro.webp" width="822" height="1540" loading="lazy" alt="Schermata dello spettro con bande in terzi d'ottava e spettrogramma degli ultimi 60 secondi">
+    <div>
+      <h2>Dal livello istantaneo allo spettro</h2>
+      <dl class="data">
+        <div><dt>Livello</dt><dd>Ponderazione A, C o Z, risposta Fast o Slow</dd></div>
+        <div><dt>Statistiche</dt><dd>Leq, minimo, massimo, picco C, L10, L50 e L90</dd></div>
+        <div><dt>Frequenze</dt><dd>Terzi d'ottava da 31,5 Hz a 16 kHz, frequenza dominante e spettrogramma</dd></div>
+        <div><dt>Esposizione</dt><dd>Dose NIOSH e OSHA, LEX,8h: valori indicativi</dd></div>
+        <div><dt>Foto e video</dt><dd>Con il livello sovrapposto. I video sono senza audio</dd></div>
+        <div><dt>In background</dt><dd>La misura continua anche a schermo spento</dd></div>
+        <div><dt>Avvisi</dt><dd>Segnale troppo forte per il microfono o microfono bloccato</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="band report">
+  <div class="in split">
+    <div>
+      <h2>Ogni misura diventa un rapporto</h2>
+      <p class="lead">Le sessioni restano nello storico del telefono. Puoi esportarle in PDF, con grafici e note, oppure in CSV con una riga al secondo.</p>
+      <p class="lead">L'app non chiede il permesso di accedere a Internet. L'audio viene analizzato sul telefono e non viene mai registrato.</p>
+    </div>
+    <img src="img/rapporto.webp" width="1190" height="1684" loading="lazy" alt="Esempio di rapporto PDF con LAeq, livelli statistici, andamento nel tempo e terzi d'ottava">
+  </div>
+</section>
+
+<section class="band warn" id="precisione">
+  <div class="in cols">
+    <h2>Non è un fonometro certificato</h2>
+    <div>
+      <p><strong>Non usare SPL Sense per perizie, verifiche di legge o sicurezza sul lavoro.</strong> Il microfono di un telefono non è uno strumento di classe 1 o 2.</p>
+      <p>Il confronto con un fonometro reale non è ancora concluso. Senza calibrazione l'app parte dai valori che Android indica ai produttori, e l'errore dipende dal telefono.</p>
+      <p>Nei test del software, i filtri A e C rispettano le tolleranze di classe 1 della norma IEC 61672-1 da 31,5 Hz a 16 kHz. Questo riguarda il calcolo, non il microfono.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="installazione">
+  <div class="in">
+    <h2>Si installa da GitHub</h2>
+    <p class="lead">L'app non è sul Play Store. Il file APK si scarica solo dalla pagina delle versioni del progetto.</p>
+    <ol class="steps">
+      <li>Dal telefono, apri la pagina delle versioni e scarica il file che termina in <strong>.apk</strong>.</li>
+      <li>Apri il file. Se Android lo chiede, consenti l'installazione di app dal browser che stai usando.</li>
+      <li>Avvia SPL Sense e consenti l'uso del microfono. La fotocamera serve solo per foto, video e taratura automatica.</li>
+      <li>Calibra il telefono prima di fare affidamento sui valori.</li>
+    </ol>
+    <div class="get"><a class="btn" href="https://github.com/steve-linux/spl-sense/releases/latest">Scarica da GitHub</a></div>
+  </div>
+</section>
+</main>
+
+<footer class="band dark">
+  <div class="in">
+    <p>SPL Sense è software libero con licenza <a href="https://github.com/steve-linux/spl-sense/blob/main/LICENSE">GNU GPL 3</a>.</p>
+    <a href="https://github.com/steve-linux/spl-sense">Codice sorgente</a>
+    <a href="https://github.com/steve-linux/spl-sense/blob/main/docs/confronto-app.md">Confronto con altre app</a>
+    <a href="https://github.com/steve-linux/spl-sense/issues">Segnala un problema</a>
+  </div>
+</footer>
+<script src="gauge.js"></script>
+</body>
+</html>
