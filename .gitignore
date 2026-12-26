@@ -4,5 +4,6 @@ build/
 local.properties
 .idea/
 *.iml
+.netlify/
 *.keystore
 *.jks
