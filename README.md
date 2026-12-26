@@ -14,6 +14,9 @@ successivo; al primo avvio Android chiede di consentire l'installazione da quest
 
 Il [manuale d'uso](docs/manuale.md) spiega ogni schermata, la calibrazione, i valori misurati e le esportazioni.
 
+Si può anche [scaricare in PDF](https://github.com/steve-linux/spl-sense/raw/main/docs/SPL-Sense-manuale.pdf).
+Il PDF si rigenera dopo ogni modifica del manuale con `python3 docs/manuale/pdf.py`.
+
 ## Funzioni
 
 - Livello in tempo reale con ponderazione A, C o Z e costante di tempo Fast o Slow
