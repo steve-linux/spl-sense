@@ -51,6 +51,7 @@ fun CalibrationScreen(
     meter: MeterEngine,
     initialInput: String?,
     onToggle: () -> Unit,
+    onAuto: () -> Unit,
 ) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -78,6 +79,12 @@ fun CalibrationScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+            Panel(stringResource(R.string.auto_title)) {
+                Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.auto_intro))
+                    Button(onAuto) { Text(stringResource(R.string.auto_open)) }
+                }
             }
             Comparison(state, weighting, correction ?: 0.0, meter)
             FrequencyPanel(microphone, state.spectrum, meter::setFrequencyProfile)
@@ -151,7 +158,7 @@ private fun Comparison(state: MeterState, weighting: Weighting, correction: Doub
     var input by rememberSaveable { mutableStateOf("94") }
     val reference = input.replace(',', '.').toDoubleOrNull()?.takeIf { it in 30.0..130.0 }
     val progress = state.captureProgress
-    Panel(stringResource(R.string.tab_calibration)) {
+    Panel(stringResource(R.string.cal_by_hand)) {
         Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.cal_step1))
             Text(stringResource(R.string.cal_step2))

@@ -30,6 +30,14 @@ su App Store 5,99 $ al mese o 49,99 $ all'anno (ottobre 2026).
 - Spettrogramma
 - Livello sovrapposto a foto e video
 
+## Aggiunte nella versione 0.3
+
+- Sei visualizzazioni del livello. Le cifre grandi con colori verde, ambra e rosso riprendono l'uso dei
+  sistemi professionali come [NTi Audio XL View](https://www.nti-audio.com/en/products/software/projector-pro);
+  le altre seguono i tipi comuni tra app e strumenti: ago, barre, istogramma nel tempo e tabella dei valori.
+- Taratura automatica con lettura del display di un fonometro. Nelle schede delle app confrontate non
+  compare; Sound Meter: dB & Spectrum ha una procedura guidata, NoiseCapture si calibra da un altro telefono.
+
 ## Non ancora incluse
 
 - Correzione per terzi d'ottava

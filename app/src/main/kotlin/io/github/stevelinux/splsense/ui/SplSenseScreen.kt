@@ -47,12 +47,15 @@ private enum class Tab(@param:StringRes val label: Int, @param:DrawableRes val i
     CALIBRATION(R.string.tab_calibration, R.drawable.ic_calibrate),
 }
 
+private enum class FullScreen { CAMERA, AUTO_CALIBRATION }
+
 @Composable
 fun SplSenseScreen(app: SplSenseApp) {
     val state by app.meter.state.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(Tab.MEASURE) }
     var weighting by remember { mutableStateOf(app.settings.weighting) }
     var speed by remember { mutableStateOf(app.settings.speed) }
+    var display by remember { mutableStateOf(app.settings.display) }
     val toggle = rememberToggle(app, state.running)
 
     val view = LocalView.current
@@ -61,10 +64,13 @@ fun SplSenseScreen(app: SplSenseApp) {
         onDispose { view.keepScreenOn = false }
     }
 
-    var camera by rememberSaveable { mutableStateOf(false) }
-    if (camera) {
-        CameraScreen(state, weighting, speed, onToggle = toggle, onClose = { camera = false })
-        return
+    var fullScreen by rememberSaveable { mutableStateOf<FullScreen?>(null) }
+    val close = { fullScreen = null }
+    when (fullScreen) {
+        FullScreen.CAMERA -> return CameraScreen(state, weighting, speed, toggle, close)
+        FullScreen.AUTO_CALIBRATION ->
+            return AutoCalibrationScreen(state, weighting, speed, app.meter, toggle, close)
+        null -> Unit
     }
 
     Scaffold(
@@ -84,16 +90,18 @@ fun SplSenseScreen(app: SplSenseApp) {
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (tab) {
                 Tab.MEASURE -> MeasureScreen(
-                    state, weighting, speed,
+                    state, weighting, speed, display,
                     onWeighting = { weighting = it; app.settings.weighting = it },
                     onSpeed = { speed = it; app.settings.speed = it },
+                    onDisplay = { display = it; app.settings.display = it },
                     onToggle = toggle,
-                    onCamera = { camera = true },
+                    onCamera = { fullScreen = FullScreen.CAMERA },
                 )
                 Tab.SPECTRUM -> SpectrumScreen(state, toggle)
                 Tab.HISTORY -> HistoryScreen(app.sessions, state.running)
                 Tab.CALIBRATION -> CalibrationScreen(
                     state, weighting, app.meter, app.settings.inputKey, toggle,
+                    onAuto = { fullScreen = FullScreen.AUTO_CALIBRATION },
                 )
             }
         }

@@ -11,6 +11,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -69,41 +70,51 @@ fun CameraScreen(
     onToggle: () -> Unit,
     onClose: () -> Unit,
 ) {
+    BackHandler(onBack = onClose)
+    CameraPermission(PERMISSIONS, R.string.camera_permission_text, onClose) {
+        CameraContent(state, weighting, speed, onToggle, onClose)
+    }
+}
+
+/** Shows [content] once all [permissions] are granted, and asks for them until then. */
+@Composable
+fun CameraPermission(
+    permissions: List<String>,
+    @StringRes reason: Int,
+    onClose: () -> Unit,
+    content: @Composable () -> Unit,
+) {
     val context = LocalContext.current
-    fun allowed() = PERMISSIONS.all {
+    fun allowed() = permissions.all {
         ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
     }
     var granted by remember { mutableStateOf(allowed()) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         granted = allowed()
     }
-    LaunchedEffect(Unit) { if (!granted) launcher.launch(PERMISSIONS.toTypedArray()) }
+    LaunchedEffect(Unit) { if (!granted) launcher.launch(permissions.toTypedArray()) }
     // The permission may have been granted in the system settings meanwhile.
     LifecycleResumeEffect(Unit) {
         granted = allowed()
         onPauseOrDispose {}
     }
-    BackHandler(onBack = onClose)
+    if (granted) return content()
 
-    if (granted) {
-        CameraContent(state, weighting, speed, onToggle, onClose)
-    } else {
-        Column(
-            Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-        ) {
-            Text(stringResource(R.string.camera_permission_title), style = MaterialTheme.typography.titleLarge)
-            Text(stringResource(R.string.camera_permission_text))
-            Button(onClick = {
-                context.startActivity(
-                    Intent(
-                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        Uri.fromParts("package", context.packageName, null),
-                    ),
-                )
-            }) { Text(stringResource(R.string.open_settings)) }
-            TextButton(onClick = onClose) { Text(stringResource(R.string.camera_close)) }
-        }
+    Column(
+        Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+    ) {
+        Text(stringResource(R.string.camera_permission_title), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(reason))
+        Button(onClick = {
+            context.startActivity(
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", context.packageName, null),
+                ),
+            )
+        }) { Text(stringResource(R.string.open_settings)) }
+        TextButton(onClick = onClose) { Text(stringResource(R.string.camera_close)) }
     }
 }
 

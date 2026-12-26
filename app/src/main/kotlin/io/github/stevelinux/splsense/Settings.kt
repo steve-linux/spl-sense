@@ -4,23 +4,28 @@ import android.content.Context
 import androidx.core.content.edit
 import io.github.stevelinux.splsense.core.Speed
 import io.github.stevelinux.splsense.core.Weighting
+import io.github.stevelinux.splsense.ui.LevelDisplay
 
 class Settings(context: Context) {
-    private val display = context.getSharedPreferences("display", Context.MODE_PRIVATE)
+    private val screen = context.getSharedPreferences("display", Context.MODE_PRIVATE)
     private val calibration = context.getSharedPreferences("calibration", Context.MODE_PRIVATE)
 
     var weighting: Weighting
-        get() = Weighting.entries.find { it.name == display.getString("weighting", null) } ?: Weighting.A
-        set(value) = display.edit { putString("weighting", value.name) }
+        get() = Weighting.entries.find { it.name == screen.getString("weighting", null) } ?: Weighting.A
+        set(value) = screen.edit { putString("weighting", value.name) }
 
     var speed: Speed
-        get() = Speed.entries.find { it.name == display.getString("speed", null) } ?: Speed.FAST
-        set(value) = display.edit { putString("speed", value.name) }
+        get() = Speed.entries.find { it.name == screen.getString("speed", null) } ?: Speed.FAST
+        set(value) = screen.edit { putString("speed", value.name) }
+
+    var display: LevelDisplay
+        get() = LevelDisplay.entries.find { it.name == screen.getString("level_display", null) } ?: LevelDisplay.ARC
+        set(value) = screen.edit { putString("level_display", value.name) }
 
     /** Input chosen by the user, or null to follow the system. */
     var inputKey: String?
-        get() = display.getString("input", null)
-        set(value) = display.edit { putString("input", value) }
+        get() = screen.getString("input", null)
+        set(value) = screen.edit { putString("input", value) }
 
     /** User correction in dB for one microphone, or null if it was never calibrated. */
     fun correction(micKey: String): Double? =

@@ -3,8 +3,16 @@ package io.github.stevelinux.splsense
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -14,6 +22,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.stevelinux.splsense.core.CalibrationReading
+import io.github.stevelinux.splsense.core.ComparisonResult
 import io.github.stevelinux.splsense.core.LevelMeter
 import io.github.stevelinux.splsense.core.Snapshot
 import io.github.stevelinux.splsense.core.Speed
@@ -21,13 +30,17 @@ import io.github.stevelinux.splsense.core.SessionInfo
 import io.github.stevelinux.splsense.core.SpectrumAnalyzer
 import io.github.stevelinux.splsense.core.SpectrumFrame
 import io.github.stevelinux.splsense.core.Weighting
+import io.github.stevelinux.splsense.ui.AutoCalibration
+import io.github.stevelinux.splsense.ui.AutoCalibrationContent
 import io.github.stevelinux.splsense.ui.CalibrationScreen
 import io.github.stevelinux.splsense.ui.CameraScreen
 import io.github.stevelinux.splsense.ui.SplSenseScreen
 import io.github.stevelinux.splsense.ui.SplSenseTheme
 import io.github.stevelinux.splsense.ui.HistoryScreen
+import io.github.stevelinux.splsense.ui.LevelDisplay
 import io.github.stevelinux.splsense.ui.MeasureScreen
 import io.github.stevelinux.splsense.ui.SpectrumScreen
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -62,7 +75,7 @@ class ScreenTest {
     @Test
     fun measure() {
         val state = measured(94.0)
-        show { MeasureScreen(state, Weighting.A, Speed.FAST, {}, {}, {}, {}) }
+        show { MeasureScreen(state, Weighting.A, Speed.FAST, LevelDisplay.ARC, {}, {}, {}, {}, {}) }
         compose.onNodeWithText("Ferma e salva").assertIsDisplayed()
         save("measure")
         compose.onNodeWithText("LEX,8h").performScrollTo()
@@ -73,7 +86,7 @@ class ScreenTest {
     @Config(qualifiers = "+notnight")
     fun measureLight() {
         val state = measured(74.0)
-        show { MeasureScreen(state, Weighting.C, Speed.SLOW, {}, {}, {}, {}) }
+        show { MeasureScreen(state, Weighting.C, Speed.SLOW, LevelDisplay.ARC, {}, {}, {}, {}, {}) }
         save("measure-light")
     }
 
@@ -81,8 +94,40 @@ class ScreenTest {
     @Config(qualifiers = "+w320dp-h640dp", fontScale = 1.3f)
     fun measureSmallScreenLargeText() {
         val state = measured(108.0)
-        show { MeasureScreen(state, Weighting.A, Speed.FAST, {}, {}, {}, {}) }
+        show { MeasureScreen(state, Weighting.A, Speed.FAST, LevelDisplay.ARC, {}, {}, {}, {}, {}) }
         save("measure-small")
+    }
+
+    @Test
+    fun `every display can be chosen and the choice is kept`() {
+        val state = measured(112.0)
+        var display by mutableStateOf(LevelDisplay.ARC)
+        show {
+            MeasureScreen(state, Weighting.A, Speed.FAST, display, {}, {}, { display = it }, {}, {})
+        }
+        for (label in listOf("Ago", "Grande", "Barre", "Andamento", "Tabella")) {
+            compose.onNodeWithText(label).performScrollTo().performClick()
+            compose.waitForIdle()
+            save("display-$label")
+        }
+        assertEquals(LevelDisplay.TABLE, display)
+        app.settings.display = display
+        assertEquals(LevelDisplay.TABLE, Settings(app).display)
+    }
+
+    @Test
+    @Config(qualifiers = "+w320dp-h640dp-notnight", fontScale = 1.3f)
+    fun displaysOnSmallScreenWithLargeText() {
+        val state = measured(100.0)
+        var display by mutableStateOf(LevelDisplay.TABLE)
+        show {
+            MeasureScreen(state, Weighting.A, Speed.FAST, display, {}, {}, {}, {}, {})
+        }
+        for (each in LevelDisplay.entries) {
+            display = each
+            compose.waitForIdle()
+            save("small-$each")
+        }
     }
 
     @Test
@@ -96,7 +141,7 @@ class ScreenTest {
     @Test
     fun calibration() {
         val state = measured(80.0).copy(captureResult = CalibrationReading(88.2, 2.4))
-        show { CalibrationScreen(state, Weighting.A, app.meter, null) {} }
+        show { CalibrationScreen(state, Weighting.A, app.meter, null, {}, {}) }
         save("calibration")
         compose.onNodeWithText("Applica la correzione").performScrollTo()
         compose.onNodeWithText("Misurati 88,2 dB, correzione +7,3 dB").assertIsDisplayed()
@@ -104,6 +149,28 @@ class ScreenTest {
         compose.onNodeWithText("Correggi per bande d'ottava").performScrollTo().performClick()
         compose.onNodeWithText("Azzera").performScrollTo().assertIsDisplayed()
         save("calibration-bands")
+    }
+
+    @Test
+    fun automaticCalibration() {
+        val state = measured(100.0)
+        var phase by mutableStateOf<AutoCalibration>(AutoCalibration.Aiming)
+        var applied: Double? = null
+        show {
+            AutoCalibrationContent(
+                state, Weighting.A, Speed.SLOW, phase, 73.6, false, 1f, {}, {}, {}, {}, {}, { applied = it }, {}, {},
+            ) { Box(Modifier.fillMaxSize().background(Color.DarkGray)) }
+        }
+        save("auto-aim")
+        phase = AutoCalibration.Comparing(0.4f)
+        save("auto-run")
+        phase = AutoCalibration.Finished(ComparisonResult(6.4, 0.3, 73.6, 0.6, null))
+        save("auto-ok")
+        compose.onNodeWithText("Applica la correzione").performClick()
+        assertEquals(6.4, applied!!, 0.0)
+        phase = AutoCalibration.Finished(ComparisonResult(6.4, 3.0, 73.6, 0.6, ComparisonResult.Issue.INCONSISTENT))
+        save("auto-bad")
+        compose.onNodeWithText("Applica la correzione").assertDoesNotExist()
     }
 
     @Test

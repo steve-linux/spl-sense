@@ -2,16 +2,13 @@ package io.github.stevelinux.splsense.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -24,35 +21,28 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.stevelinux.splsense.MeterState
 import io.github.stevelinux.splsense.R
 import io.github.stevelinux.splsense.core.Speed
 import io.github.stevelinux.splsense.core.Weighting
-
-private const val SCALE_MIN = 20.0
-private const val SCALE_MAX = 120.0
-private const val EMPTY = "–"
 
 @Composable
 fun MeasureScreen(
     state: MeterState,
     weighting: Weighting,
     speed: Speed,
+    display: LevelDisplay,
     onWeighting: (Weighting) -> Unit,
     onSpeed: (Speed) -> Unit,
+    onDisplay: (LevelDisplay) -> Unit,
     onToggle: () -> Unit,
     onCamera: () -> Unit,
 ) {
@@ -62,7 +52,8 @@ fun MeasureScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Gauge(levels?.get(speed)?.current, "dB$weighting")
+        LevelDisplayView(display, state, weighting, speed)
+        LevelDisplayPicker(display, onDisplay)
         Status(state)
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -94,12 +85,15 @@ fun MeasureScreen(
             )
         }
 
-        Panel(stringResource(R.string.last_minute)) {
-            Curve(
-                state.trace.map { it[weighting][speed].current },
-                capacity = 600,
-                Modifier.fillMaxWidth().height(140.dp).padding(top = 12.dp),
-            )
+        // The trend display shows the same minute already.
+        if (display != LevelDisplay.TREND) {
+            Panel(stringResource(R.string.last_minute)) {
+                Curve(
+                    state.trace.map { it[weighting][speed].current },
+                    capacity = 600,
+                    Modifier.fillMaxWidth().height(140.dp).padding(top = 12.dp),
+                )
+            }
         }
 
         Panel(stringResource(R.string.exposure)) {
@@ -146,7 +140,7 @@ private fun StatRow(vararg stats: Pair<String, String?>) {
 }
 
 @Composable
-private fun <T> Choice(
+internal fun <T> Choice(
     options: List<T>,
     selected: T,
     label: @Composable (T) -> String,
@@ -161,56 +155,6 @@ private fun <T> Choice(
                 shape = SegmentedButtonDefaults.itemShape(index, options.size),
                 icon = {},
             ) { Text(label(option), maxLines = 1) }
-        }
-    }
-}
-
-@Composable
-private fun Gauge(level: Double?, unit: String) {
-    val track = MaterialTheme.colorScheme.surfaceVariant
-    val label = MaterialTheme.colorScheme.onSurfaceVariant
-    val color = levelColor(level ?: 0.0)
-    val measurer = rememberTextMeasurer()
-    val tickStyle = MaterialTheme.typography.labelSmall.copy(color = label)
-
-    Box(Modifier.widthIn(max = 340.dp).fillMaxWidth().aspectRatio(1.4f), Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            val stroke = 16.dp.toPx()
-            val radius = size.width / 2 - stroke / 2
-            val center = Offset(size.width / 2, radius + stroke / 2)
-            val corner = Offset(center.x - radius, center.y - radius)
-            val box = Size(radius * 2, radius * 2)
-            val style = Stroke(stroke, cap = StrokeCap.Round)
-            drawArc(track, 160f, 220f, false, corner, box, style = style)
-            if (level != null) {
-                val fraction = ((level - SCALE_MIN) / (SCALE_MAX - SCALE_MIN)).coerceIn(0.0, 1.0)
-                drawArc(color, 160f, (220 * fraction).toFloat(), false, corner, box, style = style)
-            }
-            for (tick in 20..120 step 20) {
-                val angle = Math.toRadians(160 + 220 * (tick - SCALE_MIN) / (SCALE_MAX - SCALE_MIN))
-                val text = measurer.measure(tick.toString(), tickStyle)
-                val r = radius - stroke / 2 - 16.dp.toPx()
-                drawText(
-                    text,
-                    topLeft = Offset(
-                        center.x + r * kotlin.math.cos(angle).toFloat() - text.size.width / 2,
-                        center.y + r * kotlin.math.sin(angle).toFloat() - text.size.height / 2,
-                    ),
-                )
-            }
-        }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                level?.db() ?: EMPTY,
-                Modifier.testTag("level"),
-                fontSize = 72.sp,
-                lineHeight = 76.sp,
-                fontWeight = FontWeight.SemiBold,
-                style = MaterialTheme.typography.displayLarge.tabular(),
-                color = if (level == null) label else color,
-                maxLines = 1,
-            )
-            Text(unit, style = MaterialTheme.typography.titleMedium, color = label)
         }
     }
 }

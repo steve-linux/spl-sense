@@ -6,10 +6,12 @@ l'audio viene analizzato sul telefono e non viene mai registrato.
 ## Funzioni
 
 - Livello in tempo reale con ponderazione A, C o Z e costante di tempo Fast o Slow
+- Sei visualizzazioni a scelta: arco, ago, cifre grandi, barre A/C/Z, andamento, tabella
 - Leq, minimo, massimo, picco C, L10, L50 e L90
 - Spettro in terzi d'ottava da 31,5 Hz a 16 kHz, frequenza dominante e spettrogramma
 - Dose NIOSH e OSHA, LEX,8h
 - Calibrazione per confronto con uno strumento di riferimento, con avviso se il suono non è costante
+- Taratura automatica: la fotocamera legge il display di un fonometro professionale
 - Scelta del microfono (integrato, USB, cuffie con filo), ciascuno con la propria correzione
 - Correzione in frequenza, con il file del microfono esterno (`.txt`, `.cal`, `.frd`) o per bande d'ottava
 - Foto e video con il livello sovrapposto (i video sono senza audio)
@@ -28,7 +30,20 @@ Il confronto con le app sul mercato è in [docs/confronto-app.md](docs/confronto
 3. Scrivi il livello di riferimento, con la stessa ponderazione, e premi **Misura 5 secondi**.
 4. Applica la correzione.
 
-Questa correzione sistema il livello, non la risposta in frequenza. Per quella, nella stessa schermata,
+### Taratura automatica
+
+In **Calibrazione**, **Inquadra il fonometro** confronta da solo i due strumenti: la fotocamera legge le
+cifre del display mentre il telefono misura lo stesso suono. Servono 15 secondi di letture valide. L'app
+calcola il ritardo del display, scarta le letture anomale e rifiuta il risultato se il suono è troppo
+debole, se gli strumenti non vanno insieme o se la differenza cambia con il livello.
+
+Legge display a sette segmenti e a caratteri normali. Il riconoscimento è scritto per questo progetto,
+funziona sul telefono e non salva immagini. Riflessi, cifre sfocate o caratteri insoliti possono impedirlo:
+controlla sempre il valore letto prima di avviare.
+
+### Risposta in frequenza
+
+La correzione del livello, automatica o a mano, sistema il livello, non la risposta in frequenza. Per questa, nella stessa schermata,
 carica il file di calibrazione del microfono oppure correggi le bande d'ottava con un rumore rosa.
 
 Del file si usa la differenza rispetto a 1 kHz: la sensibilità assoluta eventualmente indicata
@@ -50,8 +65,8 @@ la sicurezza sul lavoro. Le dosi usano l'LAeq di ogni secondo e sono indicative.
 
 ## Struttura
 
-- `core`: filtri, livelli, spettro, dose, calibrazione e formato CSV. Kotlin puro, senza Android.
-- `app`: microfono, servizio in primo piano e interfaccia Compose.
+- `core`: filtri, livelli, spettro, dose, calibrazione, lettura dei display e formato CSV. Kotlin puro, senza Android.
+- `app`: microfono, fotocamera, servizio in primo piano e interfaccia Compose.
 
 ## Compilare
 
