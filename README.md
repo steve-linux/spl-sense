@@ -1,3 +1,5 @@
+<img src="docs/icona/icona-512.png" alt="" width="96">
+
 # SPL Sense
 
 Fonometro per Android con calibrazione. Senza pubblicità, account né accesso a Internet:

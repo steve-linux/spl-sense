@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generato da docs/icona/icona.py -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M23.841,50.026V58.091M33.894,44.298V63.702M43.947,38.336V69.664M54.0,27.581V80.419M64.053,38.336V69.664M74.106,44.298V63.702M84.159,50.026V58.091"
+        android:strokeWidth="5.143"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
+</vector>
