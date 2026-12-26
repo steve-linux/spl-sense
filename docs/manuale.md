@@ -4,6 +4,9 @@ Versione dell'app: **0.4.1** · Android 8 o successivo
 
 **[Scarica il manuale in PDF](https://github.com/steve-linux/spl-sense/raw/main/docs/SPL-Sense-manuale.pdf)**
 
+**SPL** sta per *Sound Pressure Level*, in italiano **livello di pressione sonora**: è la grandezza, espressa in
+decibel, che misura quanto è forte un suono. **Sense** in inglese vuol dire "percepire".
+
 SPL Sense trasforma il telefono in un fonometro: misura il livello sonoro in decibel, analizza le
 frequenze, salva le misure e le esporta. Questo manuale spiega ogni schermata, la calibrazione e il
 significato dei valori.
@@ -730,6 +733,6 @@ non inserire dati personali.
 | **Ponderazione** | Filtro che dà un peso diverso alle frequenze |
 | **Rumore rosa** | Fruscio con la stessa energia in ogni ottava, usato per confrontare gli strumenti |
 | **Sessione** | Misura compresa tra **Avvia** e **Ferma e salva** |
-| **SPL** | Sound Pressure Level, livello di pressione sonora |
+| **SPL** | *Sound Pressure Level*, livello di pressione sonora. Si esprime in decibel rispetto a 20 micropascal, circa il suono più debole che l'orecchio può sentire. Dà il nome all'app |
 
 [↑ Torna all'indice](#indice)
