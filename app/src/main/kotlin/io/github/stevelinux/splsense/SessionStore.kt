@@ -49,10 +49,21 @@ class SessionStore(private val context: Context) {
         session.file.delete()
     }
 
-    fun shareIntent(session: SavedSession): Intent {
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", session.file)
+    fun shareCsv(session: SavedSession): Intent = share(session.file, "text/csv")
+
+    /** Creates the report; call it off the main thread. */
+    @Throws(IOException::class)
+    fun shareReport(session: SavedSession, note: String): Intent {
+        val directory = File(context.cacheDir, "reports").apply { mkdirs() }
+        val file = File(directory, session.file.nameWithoutExtension + ".pdf")
+        ReportPdf(context, session.summary, note).write(file)
+        return share(file, "application/pdf")
+    }
+
+    private fun share(file: File, mime: String): Intent {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
         val send = Intent(Intent.ACTION_SEND)
-            .setType("text/csv")
+            .setType(mime)
             .putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         send.clipData = android.content.ClipData.newRawUri(null, uri)
@@ -72,6 +83,15 @@ class SessionStore(private val context: Context) {
                 file.appendText(SessionCsv.row(record))
             } catch (_: IOException) {
                 // A full disk must not stop the live reading.
+            }
+        }
+
+        fun finish(averageBands: List<Double>?) {
+            if (!started || averageBands == null) return
+            try {
+                file.appendText(SessionCsv.footer(averageBands))
+            } catch (_: IOException) {
+                // The rows are already safe; only the average spectrum is missing.
             }
         }
 

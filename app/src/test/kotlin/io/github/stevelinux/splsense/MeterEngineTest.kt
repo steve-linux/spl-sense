@@ -71,6 +71,27 @@ class MeterEngineTest {
     }
 
     @Test
+    fun `octave correction and response file change the reading`() {
+        val meter = app.meter
+        meter.start()
+        await { (meter.state.value.snapshot?.seconds ?: 0.0) > 1 }
+        val octaves = FrequencyProfile.FLAT.toMutableList().also { it[4] = 5.0 }
+        // 1 kHz is the anchor of a response file, so only the octave moves the tone.
+        meter.setFrequencyProfile(FrequencyProfile("mic.txt", "20 -10\n1000 3\n20000 8", octaves))
+        await { meter.state.value.run { microphone?.frequency?.fileName != null && (snapshot?.seconds ?: 0.0) > 1 } }
+        assertEquals(95.0, meter.state.value.snapshot!!.a.leq, 0.2)
+        assertTrue(meter.state.value.columns.isNotEmpty())
+
+        val key = meter.state.value.microphone!!.key
+        meter.stop()
+        await { !meter.state.value.running }
+        val saved = app.sessions.list().single().summary
+        assertEquals("mic.txt + octaves", saved.info.frequencyCorrection)
+        assertEquals(95.0, saved.bands!![15], 0.3)
+        assertEquals(octaves, app.settings.frequencyProfile(key).octaves)
+    }
+
+    @Test
     fun `a microphone that stops answering is reported`() {
         ShadowAudioRecord.setSourceProvider {
             object : ShadowAudioRecord.AudioRecordSource {

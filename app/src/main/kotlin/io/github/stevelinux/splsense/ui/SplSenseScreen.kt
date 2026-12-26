@@ -61,6 +61,12 @@ fun SplSenseScreen(app: SplSenseApp) {
         onDispose { view.keepScreenOn = false }
     }
 
+    var camera by rememberSaveable { mutableStateOf(false) }
+    if (camera) {
+        CameraScreen(state, weighting, speed, onToggle = toggle, onClose = { camera = false })
+        return
+    }
+
     Scaffold(
         bottomBar = {
             NavigationBar {
@@ -82,6 +88,7 @@ fun SplSenseScreen(app: SplSenseApp) {
                     onWeighting = { weighting = it; app.settings.weighting = it },
                     onSpeed = { speed = it; app.settings.speed = it },
                     onToggle = toggle,
+                    onCamera = { camera = true },
                 )
                 Tab.SPECTRUM -> SpectrumScreen(state, toggle)
                 Tab.HISTORY -> HistoryScreen(app.sessions, state.running)

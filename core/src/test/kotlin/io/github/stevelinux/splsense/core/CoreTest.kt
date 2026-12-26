@@ -166,12 +166,17 @@ class SpectrumTest {
             assertEquals(index, frame.bands.indices.maxByOrNull { frame.bands[it] })
             assertEquals(90.0, frame.bands[index], 0.3)
             assertTrue(abs(frame.dominantHz - hz) < 0.5)
+            val octave = FrequencyCorrection.OCTAVE_LABELS.indexOf(band)
+            assertEquals(90.0, frame.averageOctaves()[octave], 0.3)
+            val row = frame.column.indices.maxByOrNull { frame.column[it] }!!
+            val rowHz = 20 * 1000.0.pow((row + 0.5) / SpectrumAnalyzer.ROWS)
+            assertEquals(1.0, rowHz / hz, 0.05)
         }
     }
 }
 
 class SessionCsvTest {
-    private val info = SessionInfo(1234L, "UNPROCESSED", "USB = mic\n2", 130.0, true)
+    private val info = SessionInfo(1234L, "UNPROCESSED", "USB = mic\n2", 130.0, true, "umik.txt")
 
     @Test
     fun `summary is rebuilt from the file`() {
@@ -185,6 +190,13 @@ class SessionCsvTest {
         assertEquals(87.0, s.laeq, 0.05)
         assertEquals(92.0, s.lafMax, 0.0)
         assertEquals(105.0, s.lcPeak, 0.0)
+        assertEquals(90.0, s.l10, 0.0)
+        assertEquals(60.0, s.l90, 0.0)
+        assertNull(s.bands)
+        val bands = SpectrumAnalyzer.LABELS.indices.map { 30.0 + it }
+        val finished = SessionCsv.header(info) + SessionCsv.row(SecondRecord(0, 60.0, 65.0, 80.0)) +
+            SessionCsv.footer(bands)
+        assertEquals(bands, SessionCsv.summarize(finished.lineSequence())!!.bands)
         assertNull(SessionCsv.summarize(SessionCsv.header(info).lineSequence()))
     }
 
@@ -195,5 +207,61 @@ class SessionCsvTest {
         assertEquals(5000, s.seconds)
         assertTrue(s.curve.size in 300..600)
         assertEquals(70.0, s.curve.last(), 0.01)
+    }
+}
+
+class FrequencyCorrectionTest {
+    @Test
+    fun `microphone files in common dialects are read`() {
+        val umik = "\"Sens Factor =-1.378dB, SERNO: 7001234\"\n10.054\t-4.2712\n1000.0\t0.0\n20016.816\t2.5"
+        val spaces = "* comment\n  20 -3.0 12.5\n 1000 0.0 0\n20000 4"
+        val csv = "Freq(Hz),SPL(dB)\n20,-3.0\n1000,0.0\n20000,4.0"
+        val comma = "20,5 -3,0\n1000,0 0,0\n20000,0 4,0"
+        assertEquals(-4.2712, MicrophoneFile.parse(umik)!!.at(5.0), 1e-9)
+        assertEquals(3, MicrophoneFile.parse(spaces)!!.size)
+        assertEquals(-3.0, MicrophoneFile.parse(csv)!!.at(20.0), 1e-9)
+        val decimal = MicrophoneFile.parse(comma)!!
+        assertEquals(20.5, decimal.lowest, 1e-9)
+        assertEquals(-3.0, decimal.at(20.5), 1e-9)
+        assertNull(MicrophoneFile.parse("hello\nworld"))
+        assertNull(MicrophoneFile.parse(""))
+    }
+
+    @Test
+    fun `microphone response is inverted relative to 1 kHz`() {
+        val file = MicrophoneFile.parse("100 -5\n1000 2\n10000 8")!!
+        val correction = FrequencyCorrection(file)
+        assertEquals(0.0, correction.gainDb(1000.0), 1e-9)
+        assertEquals(7.0, correction.gainDb(100.0), 1e-9)
+        assertEquals(-6.0, correction.gainDb(10000.0), 1e-9)
+        assertTrue(FrequencyCorrection(octaves = List(8) { 0.0 }).isFlat)
+        assertFalse(correction.isFlat)
+    }
+
+    @Test
+    fun `filtered tones come out at the corrected level`() {
+        val octaves = listOf(6.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -4.0)
+        val correction = FrequencyCorrection(octaves = octaves)
+        for ((hz, expected) in listOf(63.0 to 6.0, 1000.0 to 0.0, 8000.0 to -4.0)) {
+            val filter = CorrectionFilter(correction, RATE)
+            val meter = LevelMeter(RATE, 120.0)
+            sine(hz, -30.0, 3.0).toList().chunked(4800).forEach {
+                meter.process(filter.process(it.toFloatArray()))
+            }
+            // The filter resolves about 25 Hz, which rounds off the corner of the curve at 63 Hz.
+            assertEquals("$hz Hz", 90 + expected, meter.snapshot()!!.z.leq, 0.5)
+        }
+    }
+
+    @Test
+    fun `flat filter only delays, whatever the block size`() {
+        val filter = CorrectionFilter(FrequencyCorrection(), RATE)
+        val input = sine(440.0, -20.0, 0.5)
+        val output = input.toList().chunked(1234).flatMap { filter.process(it.toFloatArray()).toList() }
+        for (i in 0 until input.size - CorrectionFilter.DELAY) {
+            assertEquals(input[i], output[i + CorrectionFilter.DELAY], 1e-5f)
+        }
+        assertTrue(filter.process(FloatArray(12000)).isNotEmpty())
+        assertTrue(filter.process(FloatArray(1000)).all { abs(it) < 1e-6f })
     }
 }

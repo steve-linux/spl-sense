@@ -8,8 +8,22 @@ import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
 
-/** Unweighted third-octave levels plus the strongest frequency. */
-data class SpectrumFrame(val bands: List<Double>, val dominantHz: Double)
+/** Unweighted levels of one analysis window. */
+class SpectrumFrame(
+    /** Third-octave levels, see [SpectrumAnalyzer.LABELS]. */
+    val bands: List<Double>,
+    /** Energy average of [bands] since the analysis began. */
+    val averageBands: List<Double>,
+    val dominantHz: Double,
+    /** Levels of [SpectrumAnalyzer.ROWS] narrow bands, for a spectrogram. */
+    val column: FloatArray,
+) {
+    /** Average level of the octaves in [FrequencyCorrection.OCTAVES]. */
+    fun averageOctaves(): List<Double> = FrequencyCorrection.OCTAVES.indices.map { octave ->
+        val center = 3 + 3 * octave
+        10 * log10((center - 1..center + 1).sumOf { 10.0.pow(averageBands[it] / 10) })
+    }
+}
 
 /** Third-octave analysis from a Hann-windowed FFT with 50 % overlap. */
 class SpectrumAnalyzer(private val sampleRate: Int, private val offsetDb: Double) {
@@ -17,11 +31,13 @@ class SpectrumAnalyzer(private val sampleRate: Int, private val offsetDb: Double
     private val powerScale = 2.0 / (SIZE * window.sumOf { it * it })
     private val buffer = FloatArray(SIZE)
     private var filled = 0
+    private val bandSums = DoubleArray(LABELS.size)
+    private var frames = 0
 
     /** Returns the latest frame completed by this block, if any. */
-    fun process(block: FloatArray, count: Int = block.size): SpectrumFrame? {
+    fun process(block: FloatArray): SpectrumFrame? {
         var frame: SpectrumFrame? = null
-        for (i in 0 until count) {
+        for (i in block.indices) {
             buffer[filled++] = block[i]
             if (filled == SIZE) {
                 frame = analyze()
@@ -39,22 +55,36 @@ class SpectrumAnalyzer(private val sampleRate: Int, private val offsetDb: Double
         val power = DoubleArray(SIZE / 2) { (re[it] * re[it] + im[it] * im[it]) * powerScale }
         val binWidth = sampleRate / SIZE.toDouble()
 
-        val bands = CENTERS.map { center ->
-            val low = center * 2.0.pow(-1 / 6.0) / binWidth
-            val high = center * 2.0.pow(1 / 6.0) / binWidth
-            var sum = 0.0
-            for (bin in low.toInt()..min(high.toInt() + 1, power.size - 1)) {
-                // A bin on a band edge is shared in proportion to the overlap.
-                val overlap = min(high, bin + 0.5) - max(low, bin - 0.5)
-                if (overlap > 0) sum += power[bin] * overlap
-            }
-            10 * log10(max(sum, 1e-14)) + offsetDb
+        val bandPowers = CENTERS.map {
+            sumBetween(power, it * 2.0.pow(-1 / 6.0) / binWidth, it * 2.0.pow(1 / 6.0) / binWidth)
+        }
+        frames++
+        bandPowers.forEachIndexed { i, value -> bandSums[i] += value }
+        val column = FloatArray(ROWS) {
+            toDb(sumBetween(power, rowEdge(it) / binWidth, rowEdge(it + 1) / binWidth)).toFloat()
         }
 
         val first = (20 / binWidth).toInt().coerceAtLeast(1)
         var peak = first
         for (bin in first until power.size - 1) if (power[bin] > power[peak]) peak = bin
-        return SpectrumFrame(bands, (peak + peakShift(power, peak)) * binWidth)
+        return SpectrumFrame(
+            bands = bandPowers.map(::toDb),
+            averageBands = bandSums.map { toDb(it / frames) },
+            dominantHz = (peak + peakShift(power, peak)) * binWidth,
+            column = column,
+        )
+    }
+
+    private fun toDb(power: Double) = 10 * log10(max(power, 1e-14)) + offsetDb
+
+    /** Power between two fractional bins; a bin on an edge is shared by overlap. */
+    private fun sumBetween(power: DoubleArray, low: Double, high: Double): Double {
+        var sum = 0.0
+        for (bin in low.toInt()..min(high.toInt() + 1, power.size - 1)) {
+            val overlap = min(high, bin + 0.5) - max(low, bin - 0.5)
+            if (overlap > 0) sum += power[bin] * overlap
+        }
+        return sum
     }
 
     private fun peakShift(power: DoubleArray, bin: Int): Double {
@@ -67,6 +97,13 @@ class SpectrumAnalyzer(private val sampleRate: Int, private val offsetDb: Double
 
     companion object {
         private const val SIZE = 16384
+
+        /** Spectrogram rows, evenly spaced on a logarithmic scale. */
+        const val ROWS = 120
+        const val ROW_MIN_HZ = 20.0
+        const val ROW_MAX_HZ = 20000.0
+
+        private fun rowEdge(row: Int) = ROW_MIN_HZ * (ROW_MAX_HZ / ROW_MIN_HZ).pow(row / ROWS.toDouble())
 
         /** Nominal labels of the bands, 31.5 Hz to 16 kHz. */
         val LABELS = listOf(

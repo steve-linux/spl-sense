@@ -29,4 +29,21 @@ class Settings(context: Context) {
     fun setCorrection(micKey: String, value: Double?) = calibration.edit {
         if (value == null) remove(micKey) else putFloat(micKey, value.toFloat())
     }
+
+    fun frequencyProfile(micKey: String): FrequencyProfile {
+        val octaves = calibration.getString("octaves/$micKey", null)
+            ?.split(";")?.mapNotNull { it.toDoubleOrNull() }
+            ?.takeIf { it.size == FrequencyProfile.FLAT.size }
+        return FrequencyProfile(
+            fileName = calibration.getString("file/$micKey", null),
+            fileText = calibration.getString("response/$micKey", null),
+            octaves = octaves ?: FrequencyProfile.FLAT,
+        )
+    }
+
+    fun setFrequencyProfile(micKey: String, profile: FrequencyProfile) = calibration.edit {
+        putString("file/$micKey", profile.fileName)
+        putString("response/$micKey", profile.fileText)
+        putString("octaves/$micKey", profile.octaves.joinToString(";"))
+    }
 }

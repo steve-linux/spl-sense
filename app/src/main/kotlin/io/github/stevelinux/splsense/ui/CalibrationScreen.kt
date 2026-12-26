@@ -80,6 +80,7 @@ fun CalibrationScreen(
                 )
             }
             Comparison(state, weighting, correction ?: 0.0, meter)
+            FrequencyPanel(microphone, state.spectrum, meter::setFrequencyProfile)
             Panel(stringResource(R.string.cal_manual)) {
                 val lower = stringResource(R.string.cal_minus)
                 val raise = stringResource(R.string.cal_plus)

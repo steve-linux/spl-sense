@@ -4,6 +4,7 @@ import java.util.Locale
 import kotlin.math.log10
 import kotlin.math.max
 import kotlin.math.pow
+import kotlin.math.roundToInt
 
 data class SessionInfo(
     val startedAtMillis: Long,
@@ -11,6 +12,8 @@ data class SessionInfo(
     val device: String,
     val offsetDb: Double,
     val calibrated: Boolean,
+    /** What corrects the frequency response, empty if nothing does. */
+    val frequencyCorrection: String = "",
 )
 
 data class SessionSummary(
@@ -19,6 +22,14 @@ data class SessionSummary(
     val laeq: Double,
     val lafMax: Double,
     val lcPeak: Double,
+    /** Percentiles of LAeq,1s. */
+    val l10: Double,
+    val l50: Double,
+    val l90: Double,
+    val nioshDose: Double,
+    val oshaDose: Double,
+    /** Average third-octave levels, null if the session was interrupted. */
+    val bands: List<Double>?,
     /** LAeq values for plotting, each covering one or more seconds. */
     val curve: List<Double>,
 )
@@ -34,11 +45,15 @@ object SessionCsv {
         appendLine("# device=${clean(info.device)}")
         appendLine("# offset_db=${format(info.offsetDb)}")
         appendLine("# calibrated=${info.calibrated}")
+        appendLine("# frequency_correction=${clean(info.frequencyCorrection)}")
         appendLine("second,LAeq_1s,LAFmax,LCpeak")
     }
 
     fun row(r: SecondRecord) =
         "${r.second},${format(r.laeq)},${format(r.lafMax)},${format(r.lcPeak)}\n"
+
+    /** Last line of a session that ended normally. */
+    fun footer(averageBands: List<Double>) = "# bands_dbz=${averageBands.joinToString(";", transform = ::format)}\n"
 
     /** Null when the file holds no complete row. */
     fun summarize(lines: Sequence<String>, maxPoints: Int = 300): SessionSummary? {
@@ -47,6 +62,9 @@ object SessionCsv {
         var energy = 0.0
         var lafMax = Double.NEGATIVE_INFINITY
         var lcPeak = Double.NEGATIVE_INFINITY
+        val histogram = IntArray(2000)
+        val niosh = DoseMeter(DoseStandard.NIOSH)
+        val osha = DoseMeter(DoseStandard.OSHA)
 
         // Merge neighbouring points whenever the curve grows past twice its budget.
         val curve = ArrayList<Double>()
@@ -68,6 +86,9 @@ object SessionCsv {
             val e = 10.0.pow(laeq / 10)
             count++
             energy += e
+            histogram[(laeq * 10).roundToInt().coerceIn(histogram.indices)]++
+            niosh.add(laeq, 1.0)
+            osha.add(laeq, 1.0)
             lafMax = max(lafMax, max)
             lcPeak = max(lcPeak, peak)
             pending += e
@@ -89,8 +110,32 @@ object SessionCsv {
             device = meta["device"].orEmpty(),
             offsetDb = meta["offset_db"]?.toDoubleOrNull() ?: 0.0,
             calibrated = meta["calibrated"].toBoolean(),
+            frequencyCorrection = meta["frequency_correction"].orEmpty(),
         )
-        return SessionSummary(info, count, 10 * log10(energy / count), lafMax, lcPeak, curve.map { 10 * log10(it) })
+        return SessionSummary(
+            info = info,
+            seconds = count,
+            laeq = 10 * log10(energy / count),
+            lafMax = lafMax,
+            lcPeak = lcPeak,
+            l10 = exceededBy(histogram, count * 0.10),
+            l50 = exceededBy(histogram, count * 0.50),
+            l90 = exceededBy(histogram, count * 0.90),
+            nioshDose = niosh.percent,
+            oshaDose = osha.percent,
+            bands = meta["bands_dbz"]?.split(";")?.mapNotNull { it.toDoubleOrNull() }
+                ?.takeIf { it.size == SpectrumAnalyzer.LABELS.size },
+            curve = curve.map { 10 * log10(it) },
+        )
+    }
+
+    private fun exceededBy(histogram: IntArray, target: Double): Double {
+        var seen = 0
+        for (bin in histogram.indices.reversed()) {
+            seen += histogram[bin]
+            if (seen > 0 && seen >= target) return bin / 10.0
+        }
+        return 0.0
     }
 
     private fun format(value: Double) = String.format(Locale.ROOT, "%.1f", value)

@@ -23,9 +23,16 @@ su App Store 5,99 $ al mese o 49,99 $ all'anno (ottobre 2026).
   [studio del NIOSH](https://pmc.ncbi.nlm.nih.gov/articles/PMC4659422) segnala una forte variabilità
   tra telefoni Android diversi. Per questo la calibrazione è una sezione principale dell'app.
 
-## Non ancora incluse
+## Aggiunte nella versione 0.2
 
-- File di calibrazione in frequenza per microfoni esterni e correzione per bande
+- File di calibrazione in frequenza per microfoni esterni e correzione per bande d'ottava
 - Rapporto PDF
 - Spettrogramma
 - Livello sovrapposto a foto e video
+
+## Non ancora incluse
+
+- Correzione per terzi d'ottava
+- Ponderazioni B e ITU-R 468
+- Esportazione HTML
+- Mappa delle misure

@@ -7,12 +7,14 @@ l'audio viene analizzato sul telefono e non viene mai registrato.
 
 - Livello in tempo reale con ponderazione A, C o Z e costante di tempo Fast o Slow
 - Leq, minimo, massimo, picco C, L10, L50 e L90
-- Spettro in terzi d'ottava da 31,5 Hz a 16 kHz e frequenza dominante
+- Spettro in terzi d'ottava da 31,5 Hz a 16 kHz, frequenza dominante e spettrogramma
 - Dose NIOSH e OSHA, LEX,8h
 - Calibrazione per confronto con uno strumento di riferimento, con avviso se il suono non è costante
 - Scelta del microfono (integrato, USB, cuffie con filo), ciascuno con la propria correzione
+- Correzione in frequenza, con il file del microfono esterno (`.txt`, `.cal`, `.frd`) o per bande d'ottava
+- Foto e video con il livello sovrapposto (i video sono senza audio)
 - Misura anche a schermo spento
-- Storico delle sessioni ed esportazione CSV, una riga al secondo
+- Storico delle sessioni, esportazione CSV (una riga al secondo) e rapporto PDF
 - Avvisi per saturazione e microfono bloccato
 - Italiano e inglese, tema chiaro e scuro
 
@@ -26,8 +28,11 @@ Il confronto con le app sul mercato è in [docs/confronto-app.md](docs/confronto
 3. Scrivi il livello di riferimento, con la stessa ponderazione, e premi **Misura 5 secondi**.
 4. Applica la correzione.
 
-Una correzione unica sistema il livello, non la risposta in frequenza del microfono: con suoni
-molto gravi o molto acuti l'errore può restare maggiore.
+Questa correzione sistema il livello, non la risposta in frequenza. Per quella, nella stessa schermata,
+carica il file di calibrazione del microfono oppure correggi le bande d'ottava con un rumore rosa.
+
+Del file si usa la differenza rispetto a 1 kHz: la sensibilità assoluta eventualmente indicata
+nell'intestazione viene ignorata, quindi il livello va calibrato comunque.
 
 ## Quanto è precisa
 

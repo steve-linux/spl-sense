@@ -22,6 +22,7 @@ import io.github.stevelinux.splsense.core.SpectrumAnalyzer
 import io.github.stevelinux.splsense.core.SpectrumFrame
 import io.github.stevelinux.splsense.core.Weighting
 import io.github.stevelinux.splsense.ui.CalibrationScreen
+import io.github.stevelinux.splsense.ui.CameraScreen
 import io.github.stevelinux.splsense.ui.SplSenseScreen
 import io.github.stevelinux.splsense.ui.SplSenseTheme
 import io.github.stevelinux.splsense.ui.HistoryScreen
@@ -61,7 +62,7 @@ class ScreenTest {
     @Test
     fun measure() {
         val state = measured(94.0)
-        show { MeasureScreen(state, Weighting.A, Speed.FAST, {}, {}, {}) }
+        show { MeasureScreen(state, Weighting.A, Speed.FAST, {}, {}, {}, {}) }
         compose.onNodeWithText("Ferma e salva").assertIsDisplayed()
         save("measure")
         compose.onNodeWithText("LEX,8h").performScrollTo()
@@ -72,7 +73,7 @@ class ScreenTest {
     @Config(qualifiers = "+notnight")
     fun measureLight() {
         val state = measured(74.0)
-        show { MeasureScreen(state, Weighting.C, Speed.SLOW, {}, {}, {}) }
+        show { MeasureScreen(state, Weighting.C, Speed.SLOW, {}, {}, {}, {}) }
         save("measure-light")
     }
 
@@ -80,7 +81,7 @@ class ScreenTest {
     @Config(qualifiers = "+w320dp-h640dp", fontScale = 1.3f)
     fun measureSmallScreenLargeText() {
         val state = measured(108.0)
-        show { MeasureScreen(state, Weighting.A, Speed.FAST, {}, {}, {}) }
+        show { MeasureScreen(state, Weighting.A, Speed.FAST, {}, {}, {}, {}) }
         save("measure-small")
     }
 
@@ -88,6 +89,7 @@ class ScreenTest {
     fun spectrum() {
         val state = measured(80.0)
         show { SpectrumScreen(state) {} }
+        compose.onNodeWithText("Spettrogramma, ultimi 60 secondi").performScrollTo()
         save("spectrum")
     }
 
@@ -99,18 +101,39 @@ class ScreenTest {
         compose.onNodeWithText("Applica la correzione").performScrollTo()
         compose.onNodeWithText("Misurati 88,2 dB, correzione +7,3 dB").assertIsDisplayed()
         save("calibration-result")
+        compose.onNodeWithText("Correggi per bande d'ottava").performScrollTo().performClick()
+        compose.onNodeWithText("Azzera").performScrollTo().assertIsDisplayed()
+        save("calibration-bands")
+    }
+
+    @Test
+    fun cameraAsksForPermission() {
+        show { CameraScreen(MeterState(), Weighting.A, Speed.FAST, {}, {}) }
+        compose.onNodeWithText("Serve la fotocamera").assertIsDisplayed()
+        save("camera-permission")
     }
 
     @Test
     fun history() {
         val writer = app.sessions.open(SessionInfo(1_798_270_000_000, "UNPROCESSED", "built-in", 130.0, true))
         LevelMeter(RATE, 100.0).process(noise(90)).forEach(writer::append)
+        writer.finish(SpectrumAnalyzer.LABELS.indices.map { 40.0 - it / 2 })
         app.sessions.closeActive()
         show { HistoryScreen(app.sessions, running = false) }
         compose.waitUntil(5000) {
             compose.onAllNodes(androidx.compose.ui.test.hasText("Esporta CSV")).fetchSemanticsNodes().isNotEmpty()
         }
         save("history")
+        val session = app.sessions.list().single()
+        // Robolectric has no PdfDocument, so the page is drawn on a bitmap instead.
+        val report = ReportPdf(compose.activity, session.summary, "Cortile interno, finestra aperta, traffico regolare")
+        val scale = 2
+        val page = Bitmap.createBitmap(ReportPdf.WIDTH * scale, ReportPdf.HEIGHT * scale, Bitmap.Config.ARGB_8888)
+        report.draw(Canvas(page).apply { scale(scale.toFloat(), scale.toFloat()) })
+        write(page, "report")
+
+        // The note dialog is not opened: its text field never becomes idle under Robolectric.
+        compose.onNodeWithText("Rapporto PDF").assertIsDisplayed()
         compose.onNodeWithText("Elimina").performClick()
         compose.onNodeWithText("Eliminare questa sessione?").assertIsDisplayed()
     }
@@ -122,11 +145,15 @@ class ScreenTest {
         val meter = LevelMeter(RATE, offset)
         val analyzer = SpectrumAnalyzer(RATE, offset)
         val trace = ArrayList<Snapshot>()
+        val columns = ArrayList<FloatArray>()
         var frame: SpectrumFrame? = null
         noise(60).toList().chunked(RATE / 10).forEach { chunk ->
             val block = chunk.toFloatArray()
             meter.process(block)
-            analyzer.process(block)?.let { frame = it }
+            analyzer.process(block)?.let {
+                frame = it
+                columns += it.column
+            }
             meter.snapshot()?.let(trace::add)
         }
         return MeterState(
@@ -135,6 +162,7 @@ class ScreenTest {
             snapshot = trace.last(),
             spectrum = frame,
             trace = trace,
+            columns = columns,
         )
     }
 
@@ -153,6 +181,10 @@ class ScreenTest {
         val view = compose.activity.window.decorView
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         compose.runOnUiThread { view.draw(Canvas(bitmap)) }
+        write(bitmap, name)
+    }
+
+    private fun write(bitmap: Bitmap, name: String) {
         val file = File("build/screenshots/$name.png").apply { parentFile!!.mkdirs() }
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }

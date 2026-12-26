@@ -81,13 +81,16 @@ class LevelMeter(private val sampleRate: Int, private val offsetDb: Double) {
     private var secondPeakC = 0.0
     private var secondIndex = 0
 
-    /** Returns the one-second records completed by this block. */
-    fun process(block: FloatArray, count: Int = block.size): List<SecondRecord> {
+    /**
+     * Returns the one-second records completed by this block. [raw] is the block as
+     * the microphone delivered it, used to detect clipping and a muted microphone.
+     */
+    fun process(block: FloatArray, raw: FloatArray = block): List<SecondRecord> {
         val records = ArrayList<SecondRecord>(1)
         channels.forEach { it.beginBlock() }
-        for (i in 0 until count) {
+        for (i in block.indices) {
             val x = block[i].toDouble()
-            val magnitude = abs(x)
+            val magnitude = abs(raw[i].toDouble())
             if (magnitude >= CLIP_LEVEL) sinceClip = 0 else if (sinceClip < Int.MAX_VALUE) sinceClip++
             if (magnitude == 0.0) { if (zeroRun < Int.MAX_VALUE) zeroRun++ } else zeroRun = 0
 

@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import io.github.stevelinux.splsense.MeterEngine
 import io.github.stevelinux.splsense.MeterState
 import io.github.stevelinux.splsense.R
 import io.github.stevelinux.splsense.core.SpectrumAnalyzer
@@ -43,7 +44,15 @@ fun SpectrumScreen(state: MeterState, onToggle: () -> Unit) {
                 String.format(Locale.getDefault(), "%.0f Hz", frame.dominantHz),
             )
             Panel(stringResource(R.string.bands_title)) {
-                Bands(frame.bands, Modifier.fillMaxWidth().height(320.dp).padding(top = 12.dp))
+                Bands(frame.bands, Modifier.fillMaxWidth().height(240.dp).padding(top = 12.dp))
+            }
+            Panel(stringResource(R.string.spectrogram_title)) {
+                Spectrogram(
+                    state.columns,
+                    MeterEngine.SPECTROGRAM_COLUMNS,
+                    Modifier.fillMaxWidth().height(220.dp).padding(top = 12.dp),
+                )
+                SpectrogramScale(Modifier.padding(top = 12.dp))
             }
         }
         StartStopButton(state.running, onToggle)

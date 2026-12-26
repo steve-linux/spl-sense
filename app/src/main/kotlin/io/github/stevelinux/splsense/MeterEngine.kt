@@ -18,6 +18,7 @@ import androidx.annotation.RequiresPermission
 import io.github.stevelinux.splsense.core.Calibration
 import io.github.stevelinux.splsense.core.CalibrationCapture
 import io.github.stevelinux.splsense.core.CalibrationReading
+import io.github.stevelinux.splsense.core.CorrectionFilter
 import io.github.stevelinux.splsense.core.LevelMeter
 import io.github.stevelinux.splsense.core.SessionInfo
 import io.github.stevelinux.splsense.core.Snapshot
@@ -39,6 +40,7 @@ data class Microphone(
     val externalName: String?,
     val unprocessed: Boolean,
     val correctionDb: Double?,
+    val frequency: FrequencyProfile = FrequencyProfile(),
 )
 
 /** A selectable input; [name] is null for the built-in microphone. */
@@ -52,6 +54,8 @@ data class MeterState(
     val spectrum: SpectrumFrame? = null,
     /** Last minute, ten points per second. */
     val trace: List<Snapshot> = emptyList(),
+    /** Narrow-band levels of the last minute, for the spectrogram. */
+    val columns: List<FloatArray> = emptyList(),
     val captureProgress: Float? = null,
     val captureResult: CalibrationReading? = null,
 )
@@ -95,7 +99,8 @@ class MeterEngine(
     private sealed interface Command {
         data object SelectInput : Command
         data class Capture(val weighting: Weighting) : Command
-        data class SetCorrection(val value: Double?) : Command
+        /** Changes the settings of the microphone with the given key and restarts the session. */
+        class Recalibrate(val change: (micKey: String) -> Unit) : Command
     }
 
     @RequiresPermission(Manifest.permission.RECORD_AUDIO)
@@ -132,7 +137,12 @@ class MeterEngine(
 
     /** Sets the correction of the current microphone and restarts the session. */
     fun setCorrection(value: Double?) {
-        commands += Command.SetCorrection(value)
+        commands += Command.Recalibrate { settings.setCorrection(it, value) }
+    }
+
+    /** Like [setCorrection], for the frequency response. */
+    fun setFrequencyProfile(profile: FrequencyProfile) {
+        commands += Command.Recalibrate { settings.setFrequencyProfile(it, profile) }
     }
 
     /** Returns false if the microphone could not be used. */
@@ -166,7 +176,10 @@ class MeterEngine(
             var filled = 0
             while (filled < block.size) {
                 val n = record.read(block, filled, block.size - filled, AudioRecord.READ_BLOCKING)
-                if (n <= 0) return false
+                if (n <= 0) {
+                    session.finish()
+                    return false
+                }
                 filled += n
             }
 
@@ -176,8 +189,8 @@ class MeterEngine(
                 val firstRoute = device == null
                 device = routed
                 val microphone = describe(routed, unprocessed)
-                if (microphone != session.microphone) {
-                    if (firstRoute) session.writer.discard()
+                if (microphone.key != session.microphone.key) {
+                    if (firstRoute) session.writer.discard() else session.finish()
                     session = Session(microphone, unprocessed)
                     capture = null
                 }
@@ -191,8 +204,8 @@ class MeterEngine(
                         mutableState.update { it.copy(captureResult = null) }
                     }
                     Command.SelectInput -> record.preferredDevice = selectedDevice()
-                    is Command.SetCorrection -> {
-                        settings.setCorrection(session.microphone.key, command.value)
+                    is Command.Recalibrate -> {
+                        command.change(session.microphone.key)
                         session.writer.discard()
                         session = Session(describe(device, unprocessed), unprocessed)
                         capture = null
@@ -213,19 +226,24 @@ class MeterEngine(
                     snapshot = snapshot,
                     spectrum = session.spectrum,
                     trace = session.trace.toList(),
+                    columns = session.columns.toList(),
                     captureProgress = capture?.progress,
                     captureResult = finished ?: it.captureResult,
                 )
             }
         }
+        session.finish()
         return true
     }
 
     private inner class Session(val microphone: Microphone, unprocessed: Boolean) {
         private val offset = baseOffset(unprocessed) + (microphone.correctionDb ?: 0.0)
+        private val filter = microphone.frequency.correction.takeUnless { it.isFlat }
+            ?.let { CorrectionFilter(it, SAMPLE_RATE) }
         private val analyzer = SpectrumAnalyzer(SAMPLE_RATE, offset)
         val meter = LevelMeter(SAMPLE_RATE, offset)
         val trace = ArrayDeque<Snapshot>()
+        val columns = ArrayDeque<FloatArray>()
         var spectrum: SpectrumFrame? = null
             private set
         val writer = sessions.open(
@@ -235,12 +253,20 @@ class MeterEngine(
                 device = microphone.externalName ?: "built-in",
                 offsetDb = offset,
                 calibrated = microphone.correctionDb != null,
+                frequencyCorrection = microphone.frequency.summary,
             ),
         )
 
-        fun process(block: FloatArray) {
-            meter.process(block).forEach(writer::append)
-            analyzer.process(block)?.let { spectrum = it }
+        fun finish() = writer.finish(spectrum?.averageBands)
+
+        fun process(raw: FloatArray) {
+            val block = filter?.process(raw) ?: raw
+            meter.process(block, raw).forEach(writer::append)
+            analyzer.process(block)?.let {
+                spectrum = it
+                columns.addLast(it.column)
+                if (columns.size > SPECTROGRAM_COLUMNS) columns.removeFirst()
+            }
             meter.snapshot()?.let {
                 trace.addLast(it)
                 if (trace.size > TRACE_POINTS) trace.removeFirst()
@@ -275,7 +301,7 @@ class MeterEngine(
     private fun describe(device: AudioDeviceInfo?, unprocessed: Boolean): Microphone {
         val source = if (unprocessed) "raw" else "voice"
         val key = source + "/" + (device?.let(::inputKey) ?: "builtin")
-        return Microphone(key, device?.let(::externalName), unprocessed, settings.correction(key))
+        return Microphone(key, device?.let(::externalName), unprocessed, settings.correction(key), settings.frequencyProfile(key))
     }
 
     @RequiresPermission(Manifest.permission.RECORD_AUDIO)
@@ -312,11 +338,13 @@ class MeterEngine(
         if (AcousticEchoCanceler.isAvailable()) AcousticEchoCanceler.create(audioSession) else null,
     ).onEach { it.enabled = false }
 
-    private companion object {
-        const val SAMPLE_RATE = 48000
+    companion object {
+        /** One minute of overlapping analysis windows. */
+        const val SPECTROGRAM_COLUMNS = 352
+        private const val SAMPLE_RATE = 48000
 
         /** Bluetooth is left out: its voice link compresses and processes the signal. */
-        val SELECTABLE_INPUTS = setOf(
+        private val SELECTABLE_INPUTS = setOf(
             AudioDeviceInfo.TYPE_BUILTIN_MIC,
             AudioDeviceInfo.TYPE_WIRED_HEADSET,
             AudioDeviceInfo.TYPE_USB_DEVICE,
@@ -324,8 +352,8 @@ class MeterEngine(
             AudioDeviceInfo.TYPE_USB_ACCESSORY,
             AudioDeviceInfo.TYPE_LINE_ANALOG,
         )
-        const val BLOCKS_PER_SECOND = 10
-        const val CAPTURE_SECONDS = 5
-        const val TRACE_POINTS = 60 * BLOCKS_PER_SECOND
+        private const val BLOCKS_PER_SECOND = 10
+        private const val CAPTURE_SECONDS = 5
+        private const val TRACE_POINTS = 60 * BLOCKS_PER_SECOND
     }
 }
