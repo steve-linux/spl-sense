@@ -1,0 +1,733 @@
+# Manuale d'uso di SPL Sense
+
+Versione dell'app: **0.4.1** · Android 8 o successivo
+
+SPL Sense trasforma il telefono in un fonometro: misura il livello sonoro in decibel, analizza le
+frequenze, salva le misure e le esporta. Questo manuale spiega ogni schermata, la calibrazione e il
+significato dei valori.
+
+> [!WARNING]
+> SPL Sense **non è un fonometro certificato** di classe 1 o 2. Non usarlo per perizie, verifiche di
+> legge o sicurezza sul lavoro. Senza calibrazione la lettura può sbagliare di diversi dB.
+
+## Indice
+
+Ogni voce porta alla sezione corrispondente, e a fine capitolo trovi il link per tornare qui.
+
+**Cerchi qualcosa di preciso?**
+[Fare la prima misura](#2-la-prima-misura) ·
+[Calibrare](#7-calibrazione) ·
+[Ricevere un avviso](#4-avviso-di-soglia) ·
+[Trovare un fischio o un ronzio](#trovare-un-fischio-o-un-ronzio) ·
+[Creare un PDF](#rapporto-pdf) ·
+[Risolvere un problema](#11-problemi-e-soluzioni) ·
+[Capire una sigla](#12-glossario)
+
+1. [Installazione e permessi](#1-installazione-e-permessi)
+   - [Installare l'app](#installare-lapp)
+   - [Aggiornare l'app](#aggiornare-lapp)
+   - [Permessi richiesti](#permessi-richiesti)
+2. [La prima misura](#2-la-prima-misura)
+   - [Le quattro schede](#le-quattro-schede)
+   - [Misurare in cinque passi](#misurare-in-cinque-passi)
+   - [Posizionare il telefono](#posizionare-il-telefono)
+3. [Scheda Misura](#3-scheda-misura)
+   - [Ponderazione A, C e Z](#ponderazione-a-c-e-z)
+   - [Fast e Slow](#fast-e-slow)
+   - [Le sei visualizzazioni](#le-sei-visualizzazioni)
+   - [I valori della sessione](#i-valori-della-sessione)
+   - [Messaggi di stato](#messaggi-di-stato)
+   - [Misurare a schermo spento](#misurare-a-schermo-spento)
+   - [Dose ed esposizione](#dose-ed-esposizione)
+4. [Avviso di soglia](#4-avviso-di-soglia)
+   - [Impostare l'avviso](#impostare-lavviso)
+   - [Come conta i superamenti](#come-conta-i-superamenti)
+5. [Foto e video con il livello](#5-foto-e-video-con-il-livello)
+   - [Scattare una foto](#scattare-una-foto)
+   - [Registrare un video](#registrare-un-video)
+6. [Scheda Spettro](#6-scheda-spettro)
+   - [Frequenza dominante](#frequenza-dominante)
+   - [Terzi d'ottava](#terzi-dottava)
+   - [Spettro FFT](#spettro-fft)
+   - [Spettrogramma](#spettrogramma)
+   - [Trovare un fischio o un ronzio](#trovare-un-fischio-o-un-ronzio)
+7. [Calibrazione](#7-calibrazione)
+   - [Quale metodo scegliere](#quale-metodo-scegliere)
+   - [Preparare il confronto](#preparare-il-confronto)
+   - [Scrivendo il livello](#scrivendo-il-livello)
+   - [Taratura automatica](#taratura-automatica)
+   - [Correzione manuale](#correzione-manuale)
+   - [Verificare il risultato](#verificare-il-risultato)
+   - [Rimuovere la calibrazione](#rimuovere-la-calibrazione)
+8. [Microfoni esterni e risposta in frequenza](#8-microfoni-esterni-e-risposta-in-frequenza)
+   - [Scegliere il microfono](#scegliere-il-microfono)
+   - [Caricare il file del microfono](#caricare-il-file-del-microfono)
+   - [Correggere per bande d'ottava](#correggere-per-bande-dottava)
+9. [Storico, PDF e CSV](#9-storico-pdf-e-csv)
+   - [Le sessioni salvate](#le-sessioni-salvate)
+   - [Rapporto PDF](#rapporto-pdf)
+   - [Esportare in CSV](#esportare-in-csv)
+10. [Precisione, limiti e privacy](#10-precisione-limiti-e-privacy)
+    - [Quanto fidarsi dei valori](#quanto-fidarsi-dei-valori)
+    - [Funzioni ancora da provare](#funzioni-ancora-da-provare)
+    - [Dati e privacy](#dati-e-privacy)
+11. [Problemi e soluzioni](#11-problemi-e-soluzioni)
+12. [Glossario](#12-glossario)
+
+---
+
+## 1. Installazione e permessi
+
+### Installare l'app
+
+SPL Sense si scarica da GitHub, non dal Play Store.
+
+1. Dal telefono apri la pagina dell'[ultima versione](https://github.com/steve-linux/spl-sense/releases/latest).
+2. Scarica il file che termina in `.apk`.
+3. Apri il file. Se Android lo chiede, consenti l'installazione di app da questa origine.
+4. Avvia SPL Sense.
+
+L'app è in italiano se il telefono è in italiano, altrimenti in inglese. Il tema chiaro o scuro segue
+quello del telefono.
+
+### Aggiornare l'app
+
+Scarica il nuovo APK dalla stessa pagina e aprilo, senza disinstallare la versione che hai: storico e
+calibrazione restano.
+
+Se Android rifiuta l'aggiornamento, le due versioni possono avere firme diverse, per esempio perché una è
+stata compilata a mano. In quel caso devi disinstallare quella vecchia. **La disinstallazione cancella
+storico e calibrazione**: prima [esporta le sessioni](#9-storico-pdf-e-csv) e annota la correzione.
+
+### Permessi richiesti
+
+| Permesso | Quando viene chiesto | A cosa serve |
+|---|---|---|
+| Microfono | Al primo **Avvia** | Misurare. Senza, l'app non funziona |
+| Notifiche (da Android 13) | Al primo **Avvia** | Mostrare la misura in corso e l'avviso di soglia a schermo spento |
+| Fotocamera | Aprendo foto e video o la taratura automatica | Solo per queste funzioni |
+| Archiviazione (fino ad Android 9) | Aprendo foto e video | Salvare nella galleria |
+
+Se hai negato microfono o fotocamera per errore, segui il messaggio dell'app: **Apri le impostazioni** porta
+alla pagina di Android dove consentirli. Le notifiche si attivano solo dalle impostazioni di Android.
+
+[↑ Torna all'indice](#indice)
+
+---
+
+## 2. La prima misura
+
+### Le quattro schede
+
+In basso trovi le quattro parti dell'app:
+
+| Scheda | Cosa contiene |
+|---|---|
+| **Misura** | Livello in tempo reale, valori della sessione, avviso di soglia, dose |
+| **Spettro** | Frequenze che compongono il suono |
+| **Storico** | Sessioni salvate, PDF e CSV |
+| **Calibrazione** | Scelta e correzione del microfono |
+
+<img src="manuale/misura.webp" width="300" alt="Scheda Misura prima di iniziare: arco vuoto, scelta della visualizzazione, ponderazione, Fast e Slow, pulsante Avvia e barra delle quattro schede">
+
+### Misurare in cinque passi
+
+1. Apri **Misura** e scegli **A** e **Fast**, adatti alla maggior parte dei rumori.
+2. Premi **Avvia** e, la prima volta, consenti il microfono.
+3. Appoggia il telefono, o tienilo fermo, e resta in silenzio.
+4. Aspetta. Per un rumore che varia, misura abbastanza a lungo da comprenderne le variazioni.
+5. Premi **Ferma e salva**. La misura finisce nello [Storico](#9-storico-pdf-e-csv).
+
+Ogni volta che premi **Avvia** comincia una sessione nuova e tutti i valori ripartono da zero. Le misure
+più brevi di un secondo non vengono salvate.
+
+### Posizionare il telefono
+
+- Togli la custodia se copre il microfono, che di solito è sul bordo inferiore.
+- Non coprire il microfono con la mano e non strofinare il telefono durante la misura.
+- Preferisci un supporto o una superficie morbida: un tavolo che vibra altera la lettura.
+- Proteggi il microfono dal vento, che produce livelli falsi e molto alti.
+- Stai lontano da pareti e angoli, che riflettono il suono, a meno che tu voglia misurare proprio lì.
+- Per confrontare due misure, usa la stessa posizione, distanza e ponderazione.
+
+[↑ Torna all'indice](#indice)
+
+---
+
+## 3. Scheda Misura
+
+### Ponderazione A, C e Z
+
+L'orecchio non sente tutte le frequenze allo stesso modo. La ponderazione stabilisce quanto pesa ciascuna.
+
+| Scelta | Cosa fa | Quando usarla |
+|---|---|---|
+| **A** | Riduce le basse frequenze, come fa l'orecchio | Rumore in generale, traffico, vicini, macchinari |
+| **C** | Lascia passare quasi tutte le basse | Musica, bassi, suoni forti |
+| **Z** | Nessuna ponderazione | Analisi tecnica, confronto con lo spettro |
+
+Se il valore C è molto più alto del valore A, il suono contiene molte basse frequenze.
+
+L'app calcola sempre tutte e tre le ponderazioni insieme: puoi cambiarla durante la misura senza perdere
+nulla.
+
+### Fast e Slow
+
+Indicano quanto rapidamente la lettura segue il suono.
+
+- **Fast** (0,125 secondi) mostra le variazioni rapide.
+- **Slow** (1 secondo) dà un numero più stabile, comodo per rumori costanti e confronti.
+
+La scelta cambia il livello mostrato, **Min** e **Max**, ma non **Leq**, picco e percentili.
+
+### Le sei visualizzazioni
+
+Le scegli dai pulsanti sotto il livello. Scorri la riga di lato per vederli tutti. La scelta viene ricordata.
+
+| | | |
+|---|---|---|
+| <img src="../site/img/arco.webp" width="230" alt="Arco con il valore al centro"><br>**Arco**: valore e posizione sulla scala | <img src="../site/img/ago.webp" width="230" alt="Strumento ad ago"><br>**Ago**: come uno strumento analogico | <img src="../site/img/grande.webp" width="230" alt="Cifre grandi su sfondo colorato"><br>**Grande**: si legge da lontano |
+| <img src="../site/img/barre.webp" width="230" alt="Tre barre con i livelli A, C e Z"><br>**Barre**: A, C e Z insieme. La linea segna il massimo degli ultimi 3 secondi | <img src="../site/img/andamento.webp" width="230" alt="Andamento dell'ultimo minuto a colonne"><br>**Andamento**: ultimo minuto, con il Leq tratteggiato | <img src="../site/img/tabella.webp" width="230" alt="Tabella dei valori per A, C e Z"><br>**Tabella**: Fast, Slow, Leq, massimi e minimi per A, C e Z |
+
+Le scale vanno da 20 a 120 dB. I colori indicano il livello: verde sotto 70 dB, ambra da 70 a 85, rosso
+da 85 in su. Sono un riferimento visivo, non un limite di legge.
+
+### I valori della sessione
+
+Si riferiscono a tutto il tempo trascorso da **Avvia**.
+
+| Valore | Significato |
+|---|---|
+| **Leq** | Livello medio in energia. È il numero più utile per descrivere un rumore variabile |
+| **Min** e **Max** | Livello più basso e più alto, con la velocità scelta (Fast o Slow) |
+| **Picco C** | Picco istantaneo più alto, sempre in ponderazione C. È normale che superi il massimo |
+| **L10** | Livello superato per il 10% del tempo: descrive i momenti più rumorosi |
+| **L50** | Livello superato per metà del tempo |
+| **L90** | Livello superato per il 90% del tempo: descrive il rumore di fondo |
+| **Durata** | Tempo misurato |
+
+Il riquadro **Ultimi 60 secondi** mostra l'andamento recente. Con la visualizzazione **Andamento** non
+compare, perché il grafico è già in alto.
+
+### Messaggi di stato
+
+Compaiono sotto i pulsanti delle visualizzazioni.
+
+| Messaggio | Cosa significa |
+|---|---|
+| **Non calibrato: la lettura può sbagliare di diversi dB** | Il microfono in uso non ha ancora una correzione |
+| **Calibrato (+1,5 dB)** | La correzione indicata è attiva |
+| **Troppo forte per questo microfono: il livello reale è più alto** | Il segnale è al limite. Allontanati dalla sorgente: i valori di quel momento non sono validi |
+| **Nessun segnale: il microfono è bloccato o silenziato** | Controlla l'interruttore del microfono nelle impostazioni rapide di Android e le altre app |
+| **Oltre la soglia di … dBA** | È attivo l'[avviso di soglia](#4-avviso-di-soglia) |
+| **Impossibile aprire il microfono** | Forse lo sta usando un'altra app: chiudila e riprova |
+
+### Misurare a schermo spento
+
+Con l'app aperta e una misura in corso, lo schermo resta acceso. Puoi spegnerlo con il tasto laterale o
+passare a un'altra app: la misura continua e una notifica lo indica. Dalla notifica puoi premere **Ferma**
+per concludere e salvare.
+
+Per misure lunghe collega il caricatore. Se la misura si interrompe da sola, vedi
+[Problemi e soluzioni](#11-problemi-e-soluzioni).
+
+### Dose ed esposizione
+
+Il riquadro **Esposizione in questa sessione** stima quanto rumore hai ricevuto, usando il livello
+A medio di ogni secondo.
+
+| Valore | Riferimento | Regola |
+|---|---|---|
+| **Dose NIOSH** | 100% dopo 8 ore a 85 dBA | Ogni 3 dB in più il tempo si dimezza |
+| **Dose OSHA** | 100% dopo 8 ore a 90 dBA | Ogni 5 dB in più il tempo si dimezza |
+| **LEX,8h** | Livello riportato a una giornata di 8 ore | Suppone silenzio per il resto della giornata |
+
+NIOSH e OSHA sono due enti degli Stati Uniti. In entrambe le dosi i secondi sotto 80 dBA non contano.
+
+Per esempio, con un livello costante il 100% si raggiunge dopo:
+
+| Livello | NIOSH | OSHA |
+|---|---|---|
+| 85 dBA | 8 ore | 16 ore |
+| 90 dBA | circa 2 ore e 30 minuti | 8 ore |
+| 100 dBA | 15 minuti | 2 ore |
+
+Un'ora a 85 dBA, da sola, corrisponde a un LEX,8h di circa 76 dB.
+
+> [!IMPORTANT]
+> Questi valori sono indicativi e non sostituiscono una valutazione del rischio sul lavoro.
+
+[↑ Torna all'indice](#indice)
+
+---
+
+## 4. Avviso di soglia
+
+Segnala quando il rumore resta oltre un livello scelto da te. È utile, per esempio, in una sala prove, in
+un'aula o durante un evento.
+
+L'avviso è **silenzioso**, perché il microfono misurerebbe anche il suono dell'avviso.
+
+### Impostare l'avviso
+
+<img src="manuale/avviso.webp" width="300" alt="Avviso di soglia acceso a 75 dBA, con il cursore della soglia, la scelta tra 1, 5 e 30 secondi e la vibrazione">
+
+1. In **Misura** scorri fino ad **Avviso di soglia** e accendi l'interruttore.
+2. Sposta il cursore sulla soglia, da 40 a 120 dBA. Quella iniziale è 85.
+3. In **Quando resta oltre la soglia per** scegli **1 s**, **5 s** o **30 s**. Una durata più lunga ignora
+   i rumori brevi, come una porta che sbatte.
+4. Se vuoi, accendi **Fai anche vibrare**. La vibrazione può disturbare la lettura per un istante.
+
+La soglia è sempre in dBA, anche se guardi il livello in C o Z. Le impostazioni vengono ricordate.
+
+Quando la soglia è superata:
+
+- con l'app aperta compare il messaggio rosso **Oltre la soglia**;
+- con lo schermo spento o un'altra app aperta arriva una notifica, con livello e ora.
+
+### Come conta i superamenti
+
+L'app confronta con la soglia il livello medio di ogni secondo.
+
+- **Superamenti** conta le volte in cui il livello è rimasto alla soglia o sopra per la durata scelta. Il
+  superamento finisce dopo 3 secondi consecutivi sotto la soglia: un rumore che oscilla lì intorno conta
+  una volta sola.
+- **Tempo oltre la soglia** somma tutti i secondi alla soglia o sopra, anche quelli troppo brevi per far
+  scattare l'avviso.
+
+Se cambi soglia o durata durante la misura, i due conteggi ripartono da zero. Se l'avviso è acceso quando
+fermi la misura, i conteggi compaiono anche nel [rapporto PDF](#rapporto-pdf).
+
+[↑ Torna all'indice](#indice)
+
+---
+
+## 5. Foto e video con il livello
+
+Servono a documentare un rumore: nell'immagine si vedono insieme la sorgente, il livello e l'ora.
+
+In basso a sinistra vengono scritti il livello nella ponderazione scelta, Leq, massimo, data e ora. Se il
+microfono non è calibrato compare anche **non calibrata**.
+
+Prima di iniziare:
+
+1. In **Misura** scegli ponderazione e velocità, che valgono anche per l'immagine.
+2. Orienta il telefono in verticale o in orizzontale: la rotazione resta bloccata fino alla chiusura.
+3. Premi **Foto o video con il livello** e, la prima volta, consenti la fotocamera.
+4. Se vedi **Avvia**, premilo: i pulsanti di foto e video compaiono solo con una misura in corso.
+
+### Scattare una foto
+
+Inquadra e premi **Scatta foto**. Quando compare **Salvato nella galleria** puoi premere **Condividi**.
+
+### Registrare un video
+
+Premi **Registra video**, poi **Ferma video**. Il livello nel video cambia in tempo reale.
+
+- I video sono **senza audio**, per non disturbare la misura.
+- Se esci dall'app durante la ripresa, il video finisce in quel punto e viene salvato.
+- Se **Registra video** non compare, il telefono non riesce a gestire foto e video insieme. Le foto
+  funzionano comunque.
+
+Da Android 10 in poi foto e video sono nell'album **SPL Sense** della galleria. **Chiudi** torna alla misura,
+che nel frattempo continua.
+
+[↑ Torna all'indice](#indice)
+
+---
+
+## 6. Scheda Spettro
+
+Mostra da quali frequenze è composto il suono. Serve una misura in corso: puoi premere **Avvia** anche da
+qui. Tutti i livelli di questa scheda sono in dBZ, cioè senza ponderazione, qualunque sia la scelta fatta
+in **Misura**.
+
+### Frequenza dominante
+
+È la frequenza con più energia in quel momento. Non essendo ponderata, spesso indica rumori bassi che si
+sentono poco, come traffico lontano o ventilazione.
+
+### Terzi d'ottava
+
+<img src="manuale/spettro.webp" width="300" alt="Bande in terzi d'ottava e, sotto, lo spettrogramma degli ultimi 60 secondi">
+
+Divide il suono in 28 bande, da 31,5 Hz a 16 kHz. È la vista più adatta per capire se un rumore è
+soprattutto basso, medio o acuto.
+
+### Spettro FFT
+
+Premi **FFT** per una vista molto più fine, con una riga ogni 2,9 Hz circa.
+
+<img src="manuale/fft.webp" width="300" alt="Spettro FFT con un tono a 440 Hz, scelta dell'intervallo, media, tenuta dei massimi e toni principali">
+
+| Comando | Cosa fa |
+|---|---|
+| **20 – 20k**, **20 – 300**, **200 – 3k**, **2k – 20k** | Sceglie l'intervallo di frequenze, in hertz |
+| Tocco o trascinamento di lato sul grafico | Mostra frequenza e livello in quel punto |
+| **Media**: **Nessuna**, **1 s**, **5 s** | Rende la curva più stabile. Con 5 s i toni costanti risaltano di più |
+| **Mantieni i massimi** | Aggiunge una seconda curva con il valore più alto di ogni frequenza |
+| **Azzera** | Fa ripartire massimi e media |
+| **Toni principali** | Elenca fino a cinque toni che emergono dal rumore, nell'intervallo scelto |
+
+Un tono costante mostra il suo livello. Per un rumore, invece, ogni riga contiene solo una piccola parte
+dell'energia, quindi i valori sono molto più bassi del livello totale: è normale.
+
+### Spettrogramma
+
+Mostra come cambiano le frequenze negli ultimi 60 secondi. Il tempo va da sinistra a destra, con il
+presente a destra. Le frequenze basse sono in basso e i colori chiari indicano i livelli più alti, da 0 a
+90 dB.
+
+- Una linea orizzontale è un tono costante, per esempio un ronzio.
+- Una striscia verticale è un rumore breve, per esempio un colpo.
+
+### Trovare un fischio o un ronzio
+
+1. Avvicinati alla sorgente e premi **Avvia**.
+2. In **Spettro** premi **FFT** e scegli **Media** di **5 s**.
+3. Scegli l'intervallo: **20 – 300** per un ronzio, **2k – 20k** per un fischio acuto.
+4. Leggi **Toni principali**. Se dice **Nessun tono emerge dal rumore**, avvicinati o riduci gli altri rumori.
+5. Spegni una alla volta le possibili sorgenti e guarda quando il tono sparisce.
+
+Un ronzio a 50 o 100 Hz, in Europa, fa pensare alla rete elettrica: trasformatori, alimentatori o motori.
+
+[↑ Torna all'indice](#indice)
+
+---
+
+## 7. Calibrazione
+
+Ogni microfono è diverso. La calibrazione confronta il tuo con uno strumento affidabile e salva una
+correzione in dB, che l'app applica alle misure successive. Quelle già salvate non cambiano.
+
+Tutti i comandi compaiono solo con una **misura in corso**. Applicare una correzione **scarta la sessione in
+corso** e ne avvia una nuova: se stai facendo una misura importante, prima premi **Ferma e salva**.
+
+### Quale metodo scegliere
+
+| Hai a disposizione | Metodo |
+|---|---|
+| Un fonometro | [Scrivendo il livello](#scrivendo-il-livello) |
+| Un fonometro con display ben leggibile | Anche la [taratura automatica](#taratura-automatica) |
+| Un calibratore acustico e un microfono esterno che ci entri | [Scrivendo il livello](#scrivendo-il-livello), di solito con 94 dB a 1 kHz |
+| Solo la correzione, già nota | [Correzione manuale](#correzione-manuale) |
+| Un microfono di misura con il suo file | [File del microfono](#caricare-il-file-del-microfono), e poi la calibrazione del livello |
+
+Il microfono integrato del telefono non entra in un calibratore acustico. Un altro telefono non calibrato
+non è un riferimento valido.
+
+### Preparare il confronto
+
+1. Usa una cassa che riproduca un **rumore rosa** costante, tra 70 e 85 dB.
+2. Metti i microfoni dei due strumenti affiancati, a pochi centimetri e alla stessa distanza dalla cassa,
+   almeno un metro.
+3. Imposta la stessa ponderazione sui due strumenti, di solito A, e la stessa velocità, meglio Slow.
+4. Controlla che, a cassa spenta, il livello scenda di almeno 10 dB.
+5. Non tenere gli strumenti in mano e resta in silenzio.
+
+Ai livelli alti proteggi l'udito.
+
+### Scrivendo il livello
+
+<img src="manuale/calibrazione.webp" width="300" alt="Calibrazione scrivendo il livello: riferimento 94 dBA, misurati 88,2 dB, correzione +7,3 dB e avviso che il suono non era costante">
+
+1. In **Misura** scegli la ponderazione del fonometro e premi **Avvia**.
+2. Apri **Calibrazione** e vai a **Scrivendo il livello**.
+3. In **Livello di riferimento** scrivi il valore letto sul fonometro, da 30 a 130 dB.
+4. Premi **Misura 5 secondi** e resta in silenzio.
+5. Leggi il risultato, per esempio "Misurati 88,2 dB, correzione +7,3 dB".
+6. Se non ci sono avvisi, premi **Applica la correzione**.
+
+La correzione proposta è quella totale: tiene già conto di quella eventualmente attiva.
+
+| Avviso | Cosa fare |
+|---|---|
+| **Il suono non era costante** | Il livello è variato troppo. Usa un suono più stabile e ripeti |
+| **La correzione è insolitamente grande** | Supera 25 dB. Controlla il valore scritto, la ponderazione e il microfono in uso |
+
+### Taratura automatica
+
+La fotocamera legge le cifre del fonometro mentre il telefono misura lo stesso suono. Le immagini non
+vengono salvate.
+
+> [!NOTE]
+> Finora questa funzione è stata provata solo con display simulati. Controlla sempre il valore letto e, dopo
+> averla usata, [verifica il risultato](#verificare-il-risultato).
+
+<img src="manuale/taratura-automatica.webp" width="300" alt="Taratura automatica: riquadro per le cifre, valori del fonometro e del telefono, ponderazione, velocità e pulsante Avvia la taratura">
+
+1. Con una misura in corso apri **Calibrazione** e premi **Inquadra il fonometro**. La prima volta consenti la
+   fotocamera.
+2. Imposta la ponderazione e la velocità del fonometro.
+3. Fai entrare nel riquadro **solo le cifre grandi** del display. **2×** ingrandisce, così puoi stare più
+   lontano.
+4. Quando il riquadro diventa verde, confronta il valore sotto **Fonometro** con il display. **Se è diverso,
+   non proseguire**: cambia inquadratura o usa l'altro metodo.
+5. Premi **Avvia la taratura** e tieni fermo il telefono. Servono 15 secondi di letture valide, entro un minuto.
+6. Leggi **Differenza**, cioè i dB da aggiungere, e **Scarto**, cioè quanto i due strumenti oscillano tra loro.
+   Più lo scarto è piccolo, meglio è.
+7. Premi **Applica la correzione**.
+
+L'app compensa il ritardo del display e scarta le letture anomale. Se il risultato non è affidabile non
+permette di applicarlo:
+
+| Messaggio | Cosa fare |
+|---|---|
+| **Il display non è stato letto abbastanza a lungo** | Avvicinati, evita riflessi e ombre, usa un supporto |
+| **Il suono è troppo debole** | Alza il volume: l'ideale è tra 70 e 85 dB |
+| **Le due letture non vanno insieme** | Controlla ponderazione e velocità, avvicina i microfoni, usa un suono costante |
+| **La differenza cambia con il livello** | Ripeti con un suono costante, al livello che misuri di solito |
+
+L'app riconosce display a sette segmenti e a caratteri normali. Riflessi, cifre sfocate o caratteri
+insoliti possono impedire la lettura: in quel caso [scrivi il livello](#scrivendo-il-livello).
+
+### Correzione manuale
+
+Nel riquadro **Correzione manuale** i pulsanti **−0.5** e **+0.5** cambiano la correzione di mezzo dB. Usali se
+conosci già il valore o per un piccolo ritocco. Ogni pressione avvia una nuova sessione.
+
+### Verificare il risultato
+
+1. Avvia una nuova misura e confronta il **Leq** dei due strumenti per 30 secondi.
+2. Ripeti con un volume più basso e uno più alto.
+3. Se la differenza resta simile, la calibrazione è buona. Se cambia con il livello, il telefono sta
+   probabilmente comprimendo il segnale o è vicino ai suoi limiti: fidati solo dell'intervallo in cui i due
+   strumenti concordano.
+
+Ricontrolla ogni tanto, e sempre dopo un urto, una riparazione o un cambio di custodia.
+
+### Rimuovere la calibrazione
+
+**Rimuovi calibrazione**, nel riquadro **Correzione manuale**, riporta il microfono in uso al valore iniziale.
+Il file del microfono e le bande d'ottava si tolgono a parte, in
+[Risposta in frequenza](#caricare-il-file-del-microfono).
+
+[↑ Torna all'indice](#indice)
+
+---
+
+## 8. Microfoni esterni e risposta in frequenza
+
+> [!NOTE]
+> Il funzionamento con microfoni USB non è ancora stato provato su telefoni reali. La compatibilità può
+> dipendere dal telefono e dal microfono.
+
+### Scegliere il microfono
+
+1. Collega il microfono USB, o le cuffie con microfono e filo.
+2. In **Calibrazione**, nel riquadro **Microfono**, sceglilo dall'elenco. **Automatico** lascia decidere ad
+   Android.
+3. Avvia una misura e controlla che **Microfono in uso** mostri il nome giusto.
+
+Ogni microfono conserva la propria calibrazione. Se cambia durante una misura, l'app salva la sessione e ne
+inizia un'altra. Se scolleghi quello scelto, l'app torna ad **Automatico** e lo riprende quando lo ricolleghi.
+
+I microfoni Bluetooth non compaiono nell'elenco, perché il collegamento comprime e altera il segnale.
+
+Accanto al nome trovi il tipo di segnale. **Segnale grezzo** è il migliore, perché Android non lo elabora.
+**Segnale per riconoscimento vocale** è l'alternativa sui telefoni che non offrono il primo.
+
+### Caricare il file del microfono
+
+La calibrazione corregge il livello generale. La **Risposta in frequenza** corregge invece le differenze tra
+bassi, medi e acuti. Molti microfoni di misura sono forniti con un file adatto.
+
+1. Con una misura in corso apri **Calibrazione** e vai a **Risposta in frequenza**.
+2. Premi **Carica file** e scegli il file `.txt`, `.cal` o `.frd`.
+3. Controlla che compaia il suo nome. Parte una nuova sessione.
+4. Calibra il livello con uno dei [metodi descritti](#quale-metodo-scegliere).
+
+Il file deve contenere su ogni riga una frequenza in Hz e un livello in dB, con almeno due righe valide. Le
+altre righe vengono ignorate:
+
+```text
+20      -1.3
+1000     0.0
+20000    2.1
+```
+
+L'app usa solo le differenze rispetto a 1 kHz. La sensibilità indicata nel file viene ignorata: per questo il
+livello va calibrato comunque. Per tornare indietro premi **Rimuovi file**.
+
+### Correggere per bande d'ottava
+
+Se non hai un file, puoi correggere otto bande, da 63 Hz a 8 kHz. Serve un fonometro che mostri i livelli
+per bande d'ottava **senza ponderazione**.
+
+<img src="manuale/bande.webp" width="300" alt="Correzione per bande d'ottava con un cursore per ogni banda da 63 Hz a 8 kHz">
+
+1. Calibra prima il livello.
+2. Riproduci un rumore rosa costante, poi ferma e riavvia la misura. I livelli mostrati sono la media dall'inizio
+   della sessione, quindi conviene che contenga solo il rumore rosa.
+3. In **Risposta in frequenza** premi **Correggi per bande d'ottava**.
+4. Sposta ogni cursore finché **Livello** coincide con il valore del fonometro. Ogni banda va da −15 a +15 dB.
+5. Premi **Applica**. Parte una nuova sessione.
+
+**Azzera** riporta tutti i cursori a zero: premi poi **Applica** per confermare. File e bande si sommano, fino a
+una correzione massima di 30 dB.
+
+[↑ Torna all'indice](#indice)
+
+---
+
+## 9. Storico, PDF e CSV
+
+### Le sessioni salvate
+
+<img src="manuale/storico.webp" width="300" alt="Una sessione nello storico con data, durata, LAeq, LAFmax, LCpeak, grafico e pulsanti Rapporto PDF, Esporta CSV ed Elimina">
+
+Ogni misura fermata compare in **Storico**, con la più recente in alto. Trovi data, durata, se era calibrata,
+un grafico e tre valori:
+
+- **LAeq**: livello medio in dBA;
+- **LAFmax**: massimo in dBA con velocità Fast;
+- **LCpeak**: picco in dBC.
+
+Nello storico i livelli sono sempre questi, anche se durante la misura guardavi C, Z o Slow.
+
+I dati vengono scritti ogni secondo: se il telefono si spegne, la parte già misurata resta. In quel caso
+mancano solo lo spettro medio e i conteggi dell'avviso.
+
+**Elimina** cancella la sessione dopo una conferma. Non si può recuperare.
+
+### Rapporto PDF
+
+1. Nella sessione premi **Rapporto PDF**.
+2. Se vuoi, scrivi luogo o nota, per esempio "Cortile interno, finestra aperta". Il rapporto ne riporta al
+   massimo quattro righe.
+3. Premi **Crea e condividi** e scegli dove inviarlo o salvarlo.
+
+<img src="../site/img/rapporto.webp" width="420" alt="Esempio di rapporto PDF con dati della misura, livelli, grafico nel tempo e terzi d'ottava">
+
+Il rapporto è una pagina A4 con inizio, durata, microfono, stato della calibrazione, livelli, percentili, dosi,
+grafico nel tempo e livelli medi in terzi d'ottava. Se erano attivi, riporta anche la correzione in frequenza e
+l'avviso di soglia.
+
+Nel PDF L10, L50 e L90 sono calcolati dai valori medi di ogni secondo. Possono quindi differire un po' da
+quelli visti in **Misura**, calcolati dieci volte al secondo.
+
+L'app non conserva i rapporti: se te ne serve uno, salvalo o crealo di nuovo dallo storico.
+
+### Esportare in CSV
+
+**Esporta CSV** condivide i dati grezzi, da aprire con un foglio di calcolo. Il file inizia con alcune righe
+di informazioni, che cominciano con `#`, seguite da una riga per ogni secondo:
+
+```text
+second,LAeq_1s,LAFmax,LCpeak
+0,52.3,54.1,68.0
+1,53.0,55.6,70.2
+```
+
+In fondo, altre righe con `#` riportano lo spettro medio e, se era acceso, l'avviso di soglia.
+
+| Colonna | Significato |
+|---|---|
+| `second` | Secondi dall'inizio, a partire da 0 |
+| `LAeq_1s` | Livello medio di quel secondo, in dBA |
+| `LAFmax` | Massimo Fast di quel secondo, in dBA |
+| `LCpeak` | Picco di quel secondo, in dBC |
+
+Le colonne sono separate da **virgole** e i decimali usano il **punto**. Con Excel o LibreOffice in italiano,
+importa il file indicando la virgola come separatore e il punto come separatore decimale, altrimenti i
+numeri possono risultare sbagliati.
+
+[↑ Torna all'indice](#indice)
+
+---
+
+## 10. Precisione, limiti e privacy
+
+### Quanto fidarsi dei valori
+
+- **Senza calibrazione** l'app parte dai valori che Android indica ai produttori. L'errore dipende dal telefono
+  e può essere di diversi dB.
+- **Con la calibrazione** l'errore si riduce, soprattutto vicino al livello e al tipo di suono usati per
+  calibrare.
+- Suoni molto deboli, molto forti o molto bassi restano i più difficili per il microfono di un telefono.
+- Per confrontare un prima e un dopo, o due stanze, la differenza misurata con lo stesso telefono è di solito
+  più affidabile del valore assoluto.
+- Il rumore di fondo si somma a quello che vuoi misurare. Con un fondo più basso di 10 dB l'effetto è di circa
+  0,4 dB, con livelli uguali è di 3 dB.
+
+Nei test del software i filtri A e C rispettano le tolleranze di classe 1 della norma IEC 61672-1, da 31,5 Hz a
+16 kHz. Questo riguarda il calcolo, non il microfono. La precisione complessiva **non è ancora stata
+verificata** con un fonometro reale.
+
+### Funzioni ancora da provare
+
+I test automatici passano, ma con segnali e display simulati. Al momento della versione 0.4.1 non risultano
+ancora provati su telefoni reali:
+
+- l'avviso di soglia, con notifica e vibrazione;
+- la taratura automatica con la fotocamera;
+- i microfoni USB.
+
+Se le provi, [segnala com'è andata](https://github.com/steve-linux/spl-sense/issues), indicando modello del
+telefono e versione di Android.
+
+### Dati e privacy
+
+- L'audio viene analizzato sul telefono, non viene registrato né inviato.
+- L'app non chiede l'accesso a Internet e non usa account o pubblicità.
+- Storico e calibrazione restano nella memoria privata dell'app. PDF, CSV, foto e video escono dal telefono solo
+  se li condividi tu o se un'altra app, come quella della galleria, li sincronizza.
+- Se il backup di Android è attivo, può includere lo storico. La calibrazione è esclusa, perché vale solo per
+  quel telefono.
+
+[↑ Torna all'indice](#indice)
+
+---
+
+## 11. Problemi e soluzioni
+
+| Problema | Cosa provare |
+|---|---|
+| Il livello resta **–** | Premi **Avvia** e consenti il microfono |
+| **Impossibile aprire il microfono** | Chiudi registratori, chiamate e assistenti vocali, poi riprova |
+| **Nessun segnale** | Riattiva l'accesso al microfono nelle impostazioni rapide di Android |
+| Il valore sembra sbagliato di molto | Controlla la custodia e **Microfono in uso**, poi [calibra](#7-calibrazione) |
+| Il valore non scende sotto un certo livello in una stanza silenziosa | È probabilmente il rumore proprio del microfono: sotto quel livello il telefono non può misurare |
+| Il valore non sale con suoni molto forti | Il microfono è al limite: allontanati dalla sorgente |
+| La misura si ferma a schermo spento | Nelle impostazioni di Android togli a SPL Sense le limitazioni della batteria |
+| Le notifiche non arrivano | Consentile per SPL Sense nelle impostazioni di Android e controlla la modalità Non disturbare |
+| In **Calibrazione** mancano i comandi | Avvia una misura |
+| La sessione in corso è sparita | Hai applicato una correzione: la sessione aperta viene scartata |
+| **Questo file non contiene colonne di frequenza e livello** | Controlla il [formato del file](#caricare-il-file-del-microfono) |
+| Il display del fonometro non viene letto | Evita i riflessi, inquadra solo le cifre grandi, prova **2×** oppure [scrivi il livello](#scrivendo-il-livello) |
+| Non trovo **Registra video** | Il telefono non gestisce foto e video insieme: usa le foto |
+| Il video non ha audio | È voluto, per non disturbare la misura |
+| Android non installa l'aggiornamento | Vedi [Aggiornare l'app](#aggiornare-lapp) |
+
+Se il problema resta, [aprine la segnalazione su GitHub](https://github.com/steve-linux/spl-sense/issues) con
+modello del telefono, versione di Android, versione dell'app e una schermata. Le segnalazioni sono pubbliche:
+non inserire dati personali.
+
+[↑ Torna all'indice](#indice)
+
+---
+
+## 12. Glossario
+
+| Termine | Significato |
+|---|---|
+| **Banda d'ottava** | Intervallo in cui la frequenza più alta è il doppio della più bassa. Un terzo d'ottava è tre volte più stretto |
+| **Calibratore acustico** | Apparecchio che produce un tono di livello noto, di solito 94 dB a 1 kHz |
+| **dB** | Decibel. È una scala logaritmica: 3 dB in più corrispondono al doppio dell'energia sonora |
+| **dBA, dBC, dBZ** | Decibel con ponderazione A, C o senza ponderazione |
+| **Dose** | Percentuale dell'esposizione giornaliera ammessa da un criterio, come NIOSH o OSHA |
+| **FFT** | Calcolo che scompone il suono in righe di frequenza molto strette |
+| **Fast, Slow** | Velocità di risposta: 0,125 secondi e 1 secondo |
+| **Hz** | Hertz, oscillazioni al secondo. Più è alto, più il suono è acuto |
+| **L10, L50, L90** | Livelli superati per il 10%, il 50% e il 90% del tempo |
+| **LAeq** | Leq in ponderazione A |
+| **LAFmax** | Massimo in ponderazione A con velocità Fast |
+| **LCpeak** | Picco istantaneo in ponderazione C |
+| **Leq** | Livello costante che avrebbe la stessa energia del rumore variabile misurato |
+| **LEX,8h** | Esposizione al rumore riportata a una giornata di 8 ore |
+| **Ponderazione** | Filtro che dà un peso diverso alle frequenze |
+| **Rumore rosa** | Fruscio con la stessa energia in ogni ottava, usato per confrontare gli strumenti |
+| **Sessione** | Misura compresa tra **Avvia** e **Ferma e salva** |
+| **SPL** | Sound Pressure Level, livello di pressione sonora |
+
+[↑ Torna all'indice](#indice)

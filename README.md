@@ -10,6 +10,10 @@ l'audio viene analizzato sul telefono e non viene mai registrato.
 L'APK è nella pagina [Releases](https://github.com/steve-linux/spl-sense/releases/latest). Serve Android 8 o
 successivo; al primo avvio Android chiede di consentire l'installazione da questa origine.
 
+## Manuale
+
+Il [manuale d'uso](docs/manuale.md) spiega ogni schermata, la calibrazione, i valori misurati e le esportazioni.
+
 ## Funzioni
 
 - Livello in tempo reale con ponderazione A, C o Z e costante di tempo Fast o Slow
