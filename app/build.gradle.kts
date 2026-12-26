@@ -16,21 +16,10 @@ android {
         versionName = "0.3.0"
     }
 
-    signingConfigs {
-        // Shared debug key, so every test build installs over the previous one.
-        getByName("debug") {
-            storeFile = file("debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
-    }
-
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            // Kept as tested: shrinking could remove code that only runs on real devices.
+            isMinifyEnabled = false
         }
     }
 
