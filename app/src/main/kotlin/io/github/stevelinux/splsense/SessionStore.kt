@@ -3,6 +3,7 @@ package io.github.stevelinux.splsense
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
+import io.github.stevelinux.splsense.core.AlertStatus
 import io.github.stevelinux.splsense.core.SecondRecord
 import io.github.stevelinux.splsense.core.SessionCsv
 import io.github.stevelinux.splsense.core.SessionInfo
@@ -86,10 +87,10 @@ class SessionStore(private val context: Context) {
             }
         }
 
-        fun finish(averageBands: List<Double>?) {
+        fun finish(averageBands: List<Double>?, alert: AlertStatus?) {
             if (!started || averageBands == null) return
             try {
-                file.appendText(SessionCsv.footer(averageBands))
+                file.appendText(SessionCsv.footer(averageBands, alert))
             } catch (_: IOException) {
                 // The rows are already safe; only the average spectrum is missing.
             }

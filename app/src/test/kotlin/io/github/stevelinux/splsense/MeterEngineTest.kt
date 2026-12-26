@@ -4,7 +4,13 @@ import android.Manifest
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.stevelinux.splsense.core.AlertRule
 import io.github.stevelinux.splsense.core.Weighting
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -68,6 +74,30 @@ class MeterEngineTest {
         meter.setCorrection(null)
         await { meter.state.value.run { microphone?.correctionDb == null && (snapshot?.seconds ?: 0.0) > 1 } }
         assertEquals(90.0, meter.state.value.snapshot!!.a.leq, 0.1)
+    }
+
+    @Test
+    fun `threshold alert is counted, announced and saved`() {
+        val meter = app.meter
+        val announced = java.util.concurrent.CopyOnWriteArrayList<Double>()
+        val scope = CoroutineScope(Dispatchers.Default)
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { meter.alerts.collect { announced += it } }
+        meter.setAlert(AlertSettings(enabled = true, rule = AlertRule(85, 2)))
+        meter.start()
+        await { (meter.state.value.alert?.secondsAbove ?: 0) >= 4 }
+        assertEquals(1, meter.state.value.alert!!.events)
+        assertTrue(meter.state.value.alert!!.active)
+        await { announced.size == 1 }
+        assertEquals(90.0, announced.single(), 0.1)
+
+        // The tone stays below a higher threshold, and counting starts over.
+        meter.setAlert(AlertSettings(enabled = true, rule = AlertRule(95, 2)))
+        await { meter.state.value.alert?.rule?.thresholdDb == 95 }
+        assertEquals(0, meter.state.value.alert!!.events)
+        meter.stop()
+        await { !meter.state.value.running }
+        assertEquals(AlertRule(95, 2), app.sessions.list().single().summary.alert!!.rule)
+        scope.cancel()
     }
 
     @Test

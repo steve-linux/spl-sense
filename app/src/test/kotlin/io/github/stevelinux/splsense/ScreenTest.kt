@@ -21,6 +21,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.stevelinux.splsense.core.AlertRule
+import io.github.stevelinux.splsense.core.AlertStatus
 import io.github.stevelinux.splsense.core.CalibrationReading
 import io.github.stevelinux.splsense.core.ComparisonResult
 import io.github.stevelinux.splsense.core.LevelMeter
@@ -41,6 +43,7 @@ import io.github.stevelinux.splsense.ui.LevelDisplay
 import io.github.stevelinux.splsense.ui.MeasureScreen
 import io.github.stevelinux.splsense.ui.SpectrumScreen
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -75,7 +78,7 @@ class ScreenTest {
     @Test
     fun measure() {
         val state = measured(94.0)
-        show { MeasureScreen(state, Weighting.A, Speed.FAST, LevelDisplay.ARC, {}, {}, {}, {}, {}) }
+        show { MeasureScreen(state, Weighting.A, Speed.FAST, LevelDisplay.ARC, AlertSettings(), {}, {}, {}, {}, {}, {}) }
         compose.onNodeWithText("Ferma e salva").assertIsDisplayed()
         save("measure")
         compose.onNodeWithText("LEX,8h").performScrollTo()
@@ -86,7 +89,7 @@ class ScreenTest {
     @Config(qualifiers = "+notnight")
     fun measureLight() {
         val state = measured(74.0)
-        show { MeasureScreen(state, Weighting.C, Speed.SLOW, LevelDisplay.ARC, {}, {}, {}, {}, {}) }
+        show { MeasureScreen(state, Weighting.C, Speed.SLOW, LevelDisplay.ARC, AlertSettings(), {}, {}, {}, {}, {}, {}) }
         save("measure-light")
     }
 
@@ -94,7 +97,7 @@ class ScreenTest {
     @Config(qualifiers = "+w320dp-h640dp", fontScale = 1.3f)
     fun measureSmallScreenLargeText() {
         val state = measured(108.0)
-        show { MeasureScreen(state, Weighting.A, Speed.FAST, LevelDisplay.ARC, {}, {}, {}, {}, {}) }
+        show { MeasureScreen(state, Weighting.A, Speed.FAST, LevelDisplay.ARC, AlertSettings(), {}, {}, {}, {}, {}, {}) }
         save("measure-small")
     }
 
@@ -103,7 +106,7 @@ class ScreenTest {
         val state = measured(112.0)
         var display by mutableStateOf(LevelDisplay.ARC)
         show {
-            MeasureScreen(state, Weighting.A, Speed.FAST, display, {}, {}, { display = it }, {}, {})
+            MeasureScreen(state, Weighting.A, Speed.FAST, display, AlertSettings(), {}, {}, { display = it }, {}, {}, {})
         }
         for (label in listOf("Ago", "Grande", "Barre", "Andamento", "Tabella")) {
             compose.onNodeWithText(label).performScrollTo().performClick()
@@ -121,7 +124,7 @@ class ScreenTest {
         val state = measured(100.0)
         var display by mutableStateOf(LevelDisplay.TABLE)
         show {
-            MeasureScreen(state, Weighting.A, Speed.FAST, display, {}, {}, {}, {}, {})
+            MeasureScreen(state, Weighting.A, Speed.FAST, display, AlertSettings(), {}, {}, {}, {}, {}, {})
         }
         for (each in LevelDisplay.entries) {
             display = each
@@ -132,10 +135,36 @@ class ScreenTest {
 
     @Test
     fun spectrum() {
-        val state = measured(80.0)
+        val state = measured(80.0, tone = 0.05)
         show { SpectrumScreen(state) {} }
         compose.onNodeWithText("Spettrogramma, ultimi 60 secondi").performScrollTo()
         save("spectrum")
+        compose.onNodeWithText("FFT").performScrollTo().performClick()
+        compose.onNodeWithText("Mantieni i massimi").performScrollTo().performClick()
+        compose.onNodeWithText("Spettro FFT (dBZ)").performScrollTo()
+        save("fft")
+        compose.onNodeWithText("Toni principali").performScrollTo()
+        // The only tone in the test noise.
+        compose.onNodeWithText("440,", substring = true).assertExists()
+        save("fft-peaks")
+    }
+
+    @Test
+    fun alert() {
+        val state = measured(112.0).copy(alert = AlertStatus(AlertRule(75, 5), active = true, events = 3, secondsAbove = 41))
+        var settings by mutableStateOf(AlertSettings(rule = AlertRule(75, 5)))
+        show {
+            MeasureScreen(
+                state, Weighting.A, Speed.FAST, LevelDisplay.ARC, settings, {}, {}, {}, { settings = it }, {}, {},
+            )
+        }
+        compose.onNodeWithText("Oltre la soglia di 75 dBA").assertIsDisplayed()
+        compose.onNodeWithText("Avvisa a 75 dBA").performScrollTo().performClick()
+        assertTrue(settings.enabled)
+        compose.onNodeWithText("30 s").performScrollTo().performClick()
+        assertEquals(30, settings.rule.holdSeconds)
+        compose.onNodeWithText("Fai anche vibrare").performScrollTo()
+        save("alert")
     }
 
     @Test
@@ -184,7 +213,10 @@ class ScreenTest {
     fun history() {
         val writer = app.sessions.open(SessionInfo(1_798_270_000_000, "UNPROCESSED", "built-in", 130.0, true))
         LevelMeter(RATE, 100.0).process(noise(90)).forEach(writer::append)
-        writer.finish(SpectrumAnalyzer.LABELS.indices.map { 40.0 - it / 2 })
+        writer.finish(
+            SpectrumAnalyzer.LABELS.indices.map { 40.0 - it / 2 },
+            AlertStatus(AlertRule(65, 1), events = 9, secondsAbove = 48),
+        )
         app.sessions.closeActive()
         show { HistoryScreen(app.sessions, running = false) }
         compose.waitUntil(5000) {
@@ -208,13 +240,13 @@ class ScreenTest {
     private fun show(content: @Composable () -> Unit) =
         compose.setContent { SplSenseTheme { Surface(content = content) } }
 
-    private fun measured(offset: Double): MeterState {
+    private fun measured(offset: Double, tone: Double = 0.01): MeterState {
         val meter = LevelMeter(RATE, offset)
         val analyzer = SpectrumAnalyzer(RATE, offset)
         val trace = ArrayList<Snapshot>()
         val columns = ArrayList<FloatArray>()
         var frame: SpectrumFrame? = null
-        noise(60).toList().chunked(RATE / 10).forEach { chunk ->
+        noise(60, tone).toList().chunked(RATE / 10).forEach { chunk ->
             val block = chunk.toFloatArray()
             meter.process(block)
             analyzer.process(block)?.let {
@@ -233,13 +265,13 @@ class ScreenTest {
         )
     }
 
-    private fun noise(seconds: Int): FloatArray {
+    private fun noise(seconds: Int, tone: Double = 0.01): FloatArray {
         val random = Random(1)
         var low = 0.0
         return FloatArray(seconds * RATE) {
             low += 0.05 * (random.nextGaussian() - low)
             val swell = 0.05 + 0.2 * sin(PI * it / RATE / 9) * sin(PI * it / RATE / 9)
-            (swell * low + 0.01 * sin(2 * PI * 440 * it / RATE)).toFloat()
+            (swell * low + tone * sin(2 * PI * 440 * it / RATE)).toFloat()
         }
     }
 

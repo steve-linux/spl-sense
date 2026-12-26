@@ -15,6 +15,8 @@ import android.os.Handler
 import android.os.Looper
 import android.os.Process
 import androidx.annotation.RequiresPermission
+import io.github.stevelinux.splsense.core.AlertMonitor
+import io.github.stevelinux.splsense.core.AlertStatus
 import io.github.stevelinux.splsense.core.Calibration
 import io.github.stevelinux.splsense.core.CalibrationCapture
 import io.github.stevelinux.splsense.core.CalibrationReading
@@ -26,8 +28,11 @@ import io.github.stevelinux.splsense.core.Speed
 import io.github.stevelinux.splsense.core.SpectrumAnalyzer
 import io.github.stevelinux.splsense.core.SpectrumFrame
 import io.github.stevelinux.splsense.core.Weighting
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -56,6 +61,8 @@ data class MeterState(
     val trace: List<Snapshot> = emptyList(),
     /** Narrow-band levels of the last minute, for the spectrogram. */
     val columns: List<FloatArray> = emptyList(),
+    /** Null while the threshold alert is off. */
+    val alert: AlertStatus? = null,
     val captureProgress: Float? = null,
     val captureResult: CalibrationReading? = null,
 )
@@ -73,6 +80,10 @@ class MeterEngine(
     private val mutableInputs = MutableStateFlow(listInputs())
     /** Connected microphones, updated when one is plugged in or removed. */
     val inputs: StateFlow<List<InputOption>> = mutableInputs.asStateFlow()
+
+    private val mutableAlerts = MutableSharedFlow<Double>(extraBufferCapacity = 8)
+    /** Emits the level that started each threshold event. */
+    val alerts: SharedFlow<Double> = mutableAlerts.asSharedFlow()
 
     private val commands = ConcurrentLinkedQueue<Command>()
     private var worker: Thread? = null
@@ -98,6 +109,7 @@ class MeterEngine(
 
     private sealed interface Command {
         data object SelectInput : Command
+        data object ReloadAlert : Command
         data class Capture(val weighting: Weighting) : Command
         /** Changes the settings of the microphone with the given key and restarts the session. */
         class Recalibrate(val change: (micKey: String) -> Unit) : Command
@@ -127,6 +139,11 @@ class MeterEngine(
 
     fun capture(weighting: Weighting) {
         commands += Command.Capture(weighting)
+    }
+
+    fun setAlert(alert: AlertSettings) {
+        settings.alert = alert
+        commands += Command.ReloadAlert
     }
 
     /** Chooses a microphone by [InputOption.key]; null follows the system. */
@@ -204,6 +221,7 @@ class MeterEngine(
                         mutableState.update { it.copy(captureResult = null) }
                     }
                     Command.SelectInput -> record.preferredDevice = selectedDevice()
+                    Command.ReloadAlert -> session.reloadAlert()
                     is Command.Recalibrate -> {
                         command.change(session.microphone.key)
                         session.writer.discard()
@@ -227,6 +245,7 @@ class MeterEngine(
                     spectrum = session.spectrum,
                     trace = session.trace.toList(),
                     columns = session.columns.toList(),
+                    alert = session.alert?.status,
                     captureProgress = capture?.progress,
                     captureResult = finished ?: it.captureResult,
                 )
@@ -257,11 +276,24 @@ class MeterEngine(
             ),
         )
 
-        fun finish() = writer.finish(spectrum?.averageBands)
+        var alert = newAlert()
+            private set
+
+        /** A new rule starts counting from zero. */
+        fun reloadAlert() {
+            if (settings.alert.let { if (it.enabled) it.rule else null } != alert?.status?.rule) alert = newAlert()
+        }
+
+        private fun newAlert() = settings.alert.takeIf { it.enabled }?.let { AlertMonitor(it.rule) }
+
+        fun finish() = writer.finish(spectrum?.averageBands, alert?.status)
 
         fun process(raw: FloatArray) {
             val block = filter?.process(raw) ?: raw
-            meter.process(block, raw).forEach(writer::append)
+            meter.process(block, raw).forEach {
+                writer.append(it)
+                if (alert?.add(it.laeq) == true) mutableAlerts.tryEmit(it.laeq)
+            }
             analyzer.process(block)?.let {
                 spectrum = it
                 columns.addLast(it.column)

@@ -195,8 +195,11 @@ class SessionCsvTest {
         assertNull(s.bands)
         val bands = SpectrumAnalyzer.LABELS.indices.map { 30.0 + it }
         val finished = SessionCsv.header(info) + SessionCsv.row(SecondRecord(0, 60.0, 65.0, 80.0)) +
-            SessionCsv.footer(bands)
-        assertEquals(bands, SessionCsv.summarize(finished.lineSequence())!!.bands)
+            SessionCsv.footer(bands, AlertStatus(AlertRule(85, 5), active = true, events = 2, secondsAbove = 40))
+        val read = SessionCsv.summarize(finished.lineSequence())!!
+        assertEquals(bands, read.bands)
+        assertEquals(AlertStatus(AlertRule(85, 5), events = 2, secondsAbove = 40), read.alert)
+        assertNull(s.alert)
         assertNull(SessionCsv.summarize(SessionCsv.header(info).lineSequence()))
     }
 
@@ -263,5 +266,75 @@ class FrequencyCorrectionTest {
         }
         assertTrue(filter.process(FloatArray(12000)).isNotEmpty())
         assertTrue(filter.process(FloatArray(1000)).all { abs(it) < 1e-6f })
+    }
+}
+
+class AlertMonitorTest {
+    private fun AlertMonitor.feed(vararg levels: Int) = levels.map { add(it.toDouble()) }
+
+    @Test
+    fun `an event needs the whole hold time`() {
+        val monitor = AlertMonitor(AlertRule(85, 3))
+        assertEquals(listOf(false, false, false, false, false, true, false), monitor.feed(86, 90, 84, 85, 85, 85, 99))
+        assertEquals(AlertStatus(AlertRule(85, 3), active = true, events = 1, secondsAbove = 6), monitor.status)
+    }
+
+    @Test
+    fun `a level hovering around the threshold is one event`() {
+        val monitor = AlertMonitor(AlertRule(85, 1))
+        assertEquals(1, monitor.feed(86, 84, 86, 84, 84, 86).count { it })
+        assertTrue(monitor.status.active)
+        monitor.feed(84, 84, 84)
+        assertFalse(monitor.status.active)
+        assertEquals(1, monitor.feed(90).count { it })
+        assertEquals(2, monitor.status.events)
+    }
+}
+
+class FftTraceTest {
+    private fun lines(vararg tones: Pair<Double, Double>, noise: Double = 0.0): FloatArray {
+        val random = java.util.Random(2)
+        val signal = FloatArray(RATE) { i ->
+            (tones.sumOf { (hz, dbfs) -> sqrt(2.0) * 10.0.pow(dbfs / 20) * sin(2 * PI * hz * i / RATE) } +
+                noise * random.nextGaussian()).toFloat()
+        }
+        return SpectrumAnalyzer(RATE, 120.0).process(signal)!!.lines
+    }
+
+    @Test
+    fun `tones show their frequency and level`() {
+        // On a line, between two lines, and a weak neighbour.
+        val lines = lines(1001.953125 to -30.0, 3000.9 to -40.0, 3100.0 to -55.0, noise = 1e-4)
+        val peaks = FftTrace.peaks(lines, 20.0, 20000.0, 5)
+        assertEquals(3, peaks.size)
+        for ((peak, expected) in peaks.zip(listOf(1001.95 to 90.0, 3000.9 to 80.0, 3100.0 to 65.0))) {
+            assertEquals(expected.first, peak.hz, 0.5)
+            assertEquals(expected.second, peak.db, 0.3)
+        }
+        val curve = FftTrace.columns(lines, 20.0, 20000.0, 500)
+        assertEquals(90.0, curve.max().toDouble(), 0.1)
+        assertEquals(1, FftTrace.peaks(lines, 2000.0, 3050.0, 5).size)
+    }
+
+    @Test
+    fun `narrow ranges are drawn smoothly`() {
+        val lines = lines(100.0 to -30.0)
+        val zoomed = FftTrace.columns(lines, 90.0, 110.0, 400)
+        val steps = zoomed.toList().zipWithNext { a, b -> abs(a - b) }
+        assertEquals(90.0, zoomed.max().toDouble(), 1.5)
+        assertTrue("largest step ${steps.max()}", steps.max() < 3)
+    }
+
+    @Test
+    fun `average settles while the maximum stays`() {
+        val trace = FftTrace(1.0)
+        trace.add(floatArrayOf(100f, 1f))
+        repeat(60) { trace.add(floatArrayOf(1f, 1f)) }
+        assertEquals(1f, trace.average[0], 0.01f)
+        assertEquals(100f, trace.highest[0], 0f)
+        val live = FftTrace(0.0)
+        live.add(floatArrayOf(100f))
+        live.add(floatArrayOf(4f))
+        assertEquals(4f, live.average[0], 0f)
     }
 }

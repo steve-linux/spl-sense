@@ -17,6 +17,11 @@ class SpectrumFrame(
     val dominantHz: Double,
     /** Levels of [SpectrumAnalyzer.ROWS] narrow bands, for a spectrogram. */
     val column: FloatArray,
+    /**
+     * Power of each FFT line, [SpectrumAnalyzer.LINE_HZ] apart, as 10^(dB/10).
+     * Scaled so that a steady tone shows its own level.
+     */
+    val lines: FloatArray,
 ) {
     /** Average level of the octaves in [FrequencyCorrection.OCTAVES]. */
     fun averageOctaves(): List<Double> = FrequencyCorrection.OCTAVES.indices.map { octave ->
@@ -29,6 +34,7 @@ class SpectrumFrame(
 class SpectrumAnalyzer(private val sampleRate: Int, private val offsetDb: Double) {
     private val window = DoubleArray(SIZE) { 0.5 - 0.5 * cos(2 * PI * it / SIZE) }
     private val powerScale = 2.0 / (SIZE * window.sumOf { it * it })
+    private val lineScale = 1.5 * 10.0.pow(offsetDb / 10)
     private val buffer = FloatArray(SIZE)
     private var filled = 0
     private val bandSums = DoubleArray(LABELS.size)
@@ -72,6 +78,7 @@ class SpectrumAnalyzer(private val sampleRate: Int, private val offsetDb: Double
             averageBands = bandSums.map { toDb(it / frames) },
             dominantHz = (peak + peakShift(power, peak)) * binWidth,
             column = column,
+            lines = FloatArray(power.size) { (power[it] * lineScale).toFloat() },
         )
     }
 
@@ -97,6 +104,10 @@ class SpectrumAnalyzer(private val sampleRate: Int, private val offsetDb: Double
 
     companion object {
         private const val SIZE = 16384
+
+        /** Spacing of the FFT lines and time between frames at the app's 48 kHz. */
+        const val LINE_HZ = 48000.0 / SIZE
+        const val FRAME_SECONDS = SIZE / 2 / 48000.0
 
         /** Spectrogram rows, evenly spaced on a logarithmic scale. */
         const val ROWS = 120

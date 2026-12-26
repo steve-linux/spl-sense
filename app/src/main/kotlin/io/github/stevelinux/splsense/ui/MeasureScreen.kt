@@ -29,6 +29,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import io.github.stevelinux.splsense.AlertSettings
 import io.github.stevelinux.splsense.MeterState
 import io.github.stevelinux.splsense.R
 import io.github.stevelinux.splsense.core.Speed
@@ -40,9 +41,11 @@ fun MeasureScreen(
     weighting: Weighting,
     speed: Speed,
     display: LevelDisplay,
+    alert: AlertSettings,
     onWeighting: (Weighting) -> Unit,
     onSpeed: (Speed) -> Unit,
     onDisplay: (LevelDisplay) -> Unit,
+    onAlert: (AlertSettings) -> Unit,
     onToggle: () -> Unit,
     onCamera: () -> Unit,
 ) {
@@ -96,6 +99,8 @@ fun MeasureScreen(
             }
         }
 
+        AlertPanel(alert, state.alert, onAlert)
+
         Panel(stringResource(R.string.exposure)) {
             Row(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
                 val s = state.snapshot
@@ -120,6 +125,8 @@ private fun Status(state: MeterState) {
         state.failed -> stringResource(R.string.error_microphone) to true
         state.running && snapshot?.muted == true -> stringResource(R.string.muted) to true
         state.running && snapshot?.clipping == true -> stringResource(R.string.clipping) to true
+        state.running && state.alert?.active == true ->
+            stringResource(R.string.alert_active, state.alert.rule.thresholdDb) to true
         state.microphone == null -> return
         correction == null -> stringResource(R.string.not_calibrated) to false
         else -> stringResource(R.string.calibrated, correction.signedDb()) to false

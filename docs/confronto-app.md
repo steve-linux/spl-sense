@@ -38,6 +38,11 @@ su App Store 5,99 $ al mese o 49,99 $ all'anno (ottobre 2026).
 - Taratura automatica con lettura del display di un fonometro. Nelle schede delle app confrontate non
   compare; Sound Meter: dB & Spectrum ha una procedura guidata, NoiseCapture si calibra da un altro telefono.
 
+## Aggiunte nella versione 0.4
+
+- Avviso quando il livello resta oltre una soglia, come in Sound Meter: dB & Spectrum
+- Spettro FFT a banda stretta, come in Decibel X, OpeNoise e Sound Meter: dB & Spectrum
+
 ## Non ancora incluse
 
 - Correzione per terzi d'ottava

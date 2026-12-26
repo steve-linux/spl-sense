@@ -13,7 +13,9 @@ successivo; al primo avvio Android chiede di consentire l'installazione da quest
 - Livello in tempo reale con ponderazione A, C o Z e costante di tempo Fast o Slow
 - Sei visualizzazioni a scelta: arco, ago, cifre grandi, barre A/C/Z, andamento, tabella
 - Leq, minimo, massimo, picco C, L10, L50 e L90
-- Spettro in terzi d'ottava da 31,5 Hz a 16 kHz, frequenza dominante e spettrogramma
+- Spettro in terzi d'ottava da 31,5 Hz a 16 kHz e spettrogramma
+- Spettro FFT con righe ogni 2,9 Hz, media, tenuta dei massimi, cursore ed elenco dei toni principali
+- Avviso di soglia silenzioso, a schermo o con notifica, con numero e durata dei superamenti
 - Dose NIOSH e OSHA, LEX,8h
 - Calibrazione per confronto con uno strumento di riferimento, con avviso se il suono non è costante
 - Taratura automatica: la fotocamera legge il display di un fonometro professionale

@@ -129,4 +129,27 @@
     <string name="auto_quiet">Il suono è troppo debole per una taratura affidabile. Alzalo sopra i 60 dB.</string>
     <string name="auto_inconsistent">Le due letture non vanno insieme. Controlla ponderazione e velocità, avvicina i microfoni e usa un suono costante.</string>
     <string name="auto_not_linear">La differenza cambia con il livello, quindi una sola correzione non basta. Ripeti con un suono costante, al livello che misuri di solito.</string>
+    <string name="view_thirds">Terzi d\'ottava</string>
+    <string name="fft_title">Spettro FFT (dBZ)</string>
+    <string name="fft_cursor_hint">Tocca il grafico o trascina di lato per leggere una frequenza.</string>
+    <string name="fft_cursor">%1$s: %2$s dBZ</string>
+    <string name="fft_average">Media</string>
+    <string name="fft_live">Nessuna</string>
+    <string name="fft_hold">Mantieni i massimi</string>
+    <string name="fft_reset">Azzera</string>
+    <string name="fft_peaks">Toni principali</string>
+    <string name="fft_no_peaks">Nessun tono emerge dal rumore.</string>
+    <string name="fft_note">Righe ogni 2,9 Hz, finestra di Hann. Un tono costante mostra il suo livello; il rumore mostra il livello di ogni riga.</string>
+    <string name="alert_title">Avviso di soglia</string>
+    <string name="alert_enable">Avvisa a %1$d dBA</string>
+    <string name="alert_threshold">Soglia dell\'avviso</string>
+    <string name="alert_hold">Quando resta oltre la soglia per</string>
+    <string name="alert_vibrate">Fai anche vibrare</string>
+    <string name="alert_events">Superamenti</string>
+    <string name="alert_time">Tempo oltre la soglia</string>
+    <string name="alert_note">L\'avviso è silenzioso, perché il microfono misurerebbe il suono. Anche la vibrazione può disturbare la lettura per un istante. A schermo spento arriva una notifica.</string>
+    <string name="alert_active">Oltre la soglia di %1$d dBA</string>
+    <string name="alert_notification">Oltre %1$d dBA</string>
+    <string name="alert_notification_text">%1$s dBA alle %2$s</string>
+    <string name="report_alert">%1$d dBA, superamenti: %2$d, tempo totale %3$s</string>
 </resources>
