@@ -15,13 +15,22 @@ import android.os.Handler
 import android.os.Looper
 import android.os.Process
 import androidx.annotation.RequiresPermission
+import androidx.annotation.VisibleForTesting
 import io.github.stevelinux.splsense.core.AlertMonitor
 import io.github.stevelinux.splsense.core.AlertStatus
 import io.github.stevelinux.splsense.core.Calibration
 import io.github.stevelinux.splsense.core.CalibrationCapture
 import io.github.stevelinux.splsense.core.CalibrationReading
 import io.github.stevelinux.splsense.core.CorrectionFilter
+import io.github.stevelinux.splsense.core.DayLevels
+import io.github.stevelinux.splsense.core.DayScheme
+import io.github.stevelinux.splsense.core.HourlyLevels
 import io.github.stevelinux.splsense.core.LevelMeter
+import io.github.stevelinux.splsense.core.Marker
+import io.github.stevelinux.splsense.core.Place
+import io.github.stevelinux.splsense.core.ReverbAnalysis
+import io.github.stevelinux.splsense.core.ReverbCapture
+import io.github.stevelinux.splsense.core.ReverbResult
 import io.github.stevelinux.splsense.core.SessionInfo
 import io.github.stevelinux.splsense.core.Snapshot
 import io.github.stevelinux.splsense.core.Speed
@@ -35,6 +44,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import java.time.ZoneId
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.concurrent.thread
 
@@ -63,9 +73,19 @@ data class MeterState(
     val columns: List<FloatArray> = emptyList(),
     /** Null while the threshold alert is off. */
     val alert: AlertStatus? = null,
+    val markers: List<Marker> = emptyList(),
+    val place: Place? = null,
+    val hourly: HourlyState? = null,
+    /** Null unless a reverberation measurement is under way. */
+    val reverb: ReverbCapture.Phase? = null,
     val captureProgress: Float? = null,
     val captureResult: CalibrationReading? = null,
 )
+
+/** Levels by hour and part of the day, refreshed once a second. */
+class HourlyState(val hours: List<Double?>, private val levels: Map<DayScheme, DayLevels>) {
+    operator fun get(scheme: DayScheme) = levels.getValue(scheme)
+}
 
 /** Owns the microphone and the measuring thread. Lives as long as the process. */
 class MeterEngine(
@@ -85,11 +105,22 @@ class MeterEngine(
     /** Emits the level that started each threshold event. */
     val alerts: SharedFlow<Double> = mutableAlerts.asSharedFlow()
 
+    private val mutableReverbs = MutableStateFlow(emptyList<ReverbResult>())
+    /** Reverberation measurements to average, kept until cleared. */
+    val reverbs: StateFlow<List<ReverbResult>> = mutableReverbs.asStateFlow()
+
     private val commands = ConcurrentLinkedQueue<Command>()
     private var worker: Thread? = null
 
     @Volatile
     private var stopping = false
+
+    /** Where the current measurement takes place, once known. */
+    @Volatile
+    private var place: Place? = null
+
+    @VisibleForTesting
+    internal var stopAfterSeconds: () -> Long = { settings.autoStopHours * 3600L }
 
     init {
         audioManager.registerAudioDeviceCallback(
@@ -110,6 +141,8 @@ class MeterEngine(
     private sealed interface Command {
         data object SelectInput : Command
         data object ReloadAlert : Command
+        data class Mark(val marker: Marker) : Command
+        data class Reverb(val start: Boolean) : Command
         data class Capture(val weighting: Weighting) : Command
         /** Changes the settings of the microphone with the given key and restarts the session. */
         class Recalibrate(val change: (micKey: String) -> Unit) : Command
@@ -122,13 +155,14 @@ class MeterEngine(
         worker?.join()
         stopping = false
         commands.clear()
+        place = null
         mutableState.value = MeterState(running = true)
         worker = thread(name = "meter") {
             Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO)
             val ok = run()
             sessions.closeActive()
             mutableState.update {
-                it.copy(running = false, failed = !ok, captureProgress = null, captureResult = null)
+                it.copy(running = false, failed = !ok, reverb = null, captureProgress = null, captureResult = null)
             }
         }
     }
@@ -139,6 +173,30 @@ class MeterEngine(
 
     fun capture(weighting: Weighting) {
         commands += Command.Capture(weighting)
+    }
+
+    fun setPlace(value: Place?) {
+        place = value
+    }
+
+    /** Adds a note to the running session at the given second. */
+    fun mark(marker: Marker) {
+        commands += Command.Mark(marker)
+    }
+
+    /** Waits for the next impulse and adds its analysis to [reverbs]. */
+    fun startReverb() {
+        commands += Command.Reverb(true)
+    }
+
+    fun cancelReverb() {
+        commands += Command.Reverb(false)
+    }
+
+    fun removeLastReverb() = mutableReverbs.update { it.dropLast(1) }
+
+    fun clearReverbs() {
+        mutableReverbs.value = emptyList()
     }
 
     fun setAlert(alert: AlertSettings) {
@@ -188,8 +246,12 @@ class MeterEngine(
         var session = Session(describe(device, unprocessed), unprocessed)
         var capture: CalibrationCapture? = null
         var captureWeighting = Weighting.A
+        var reverb: ReverbCapture? = null
+        var blocks = 0L
 
         while (!stopping) {
+            val limit = stopAfterSeconds() * BLOCKS_PER_SECOND
+            if (limit in 1..blocks++) break
             var filled = 0
             while (filled < block.size) {
                 val n = record.read(block, filled, block.size - filled, AudioRecord.READ_BLOCKING)
@@ -210,6 +272,7 @@ class MeterEngine(
                     if (firstRoute) session.writer.discard() else session.finish()
                     session = Session(microphone, unprocessed)
                     capture = null
+                    reverb = null
                 }
             }
 
@@ -222,6 +285,8 @@ class MeterEngine(
                     }
                     Command.SelectInput -> record.preferredDevice = selectedDevice()
                     Command.ReloadAlert -> session.reloadAlert()
+                    is Command.Mark -> session.mark(command.marker)
+                    is Command.Reverb -> reverb = if (command.start) ReverbCapture(SAMPLE_RATE) else null
                     is Command.Recalibrate -> {
                         command.change(session.microphone.key)
                         session.writer.discard()
@@ -233,6 +298,11 @@ class MeterEngine(
             }
 
             session.process(block)
+            if (reverb?.process(block) == ReverbCapture.Phase.DONE) {
+                val result = ReverbAnalysis.analyze(reverb.samples, SAMPLE_RATE, reverb.clipped)
+                mutableReverbs.update { it + result }
+                reverb = null
+            }
             val snapshot = session.meter.snapshot()
             if (snapshot != null) capture?.add(snapshot[captureWeighting].block)
 
@@ -246,6 +316,10 @@ class MeterEngine(
                     trace = session.trace.toList(),
                     columns = session.columns.toList(),
                     alert = session.alert?.status,
+                    place = place,
+                    markers = session.markers.toList(),
+                    hourly = session.hourlyState,
+                    reverb = reverb?.phase,
                     captureProgress = capture?.progress,
                     captureResult = finished ?: it.captureResult,
                 )
@@ -265,9 +339,15 @@ class MeterEngine(
         val columns = ArrayDeque<FloatArray>()
         var spectrum: SpectrumFrame? = null
             private set
+        val markers = ArrayList<Marker>()
+        private val startedAt = System.currentTimeMillis()
+        private val hourly = HourlyLevels(startedAt, ZoneId.systemDefault())
+        private var savedPlace: Place? = null
+        var hourlyState: HourlyState? = null
+            private set
         val writer = sessions.open(
             SessionInfo(
-                startedAtMillis = System.currentTimeMillis(),
+                startedAtMillis = startedAt,
                 source = if (unprocessed) "UNPROCESSED" else "VOICE_RECOGNITION",
                 device = microphone.externalName ?: "built-in",
                 offsetDb = offset,
@@ -286,12 +366,26 @@ class MeterEngine(
 
         private fun newAlert() = settings.alert.takeIf { it.enabled }?.let { AlertMonitor(it.rule) }
 
+        fun mark(marker: Marker) {
+            // A second beyond the end belongs to a session that has just been closed.
+            if (marker.second > (meter.snapshot()?.seconds ?: 0.0)) return
+            writer.mark(marker)
+            markers += marker
+        }
+
         fun finish() = writer.finish(spectrum?.averageBands, alert?.status)
 
         fun process(raw: FloatArray) {
             val block = filter?.process(raw) ?: raw
             meter.process(block, raw).forEach {
                 writer.append(it)
+                val found = place
+                if (found != savedPlace) {
+                    if (found != null) writer.locate(found) else writer.forgetPlace()
+                    savedPlace = found
+                }
+                hourly.add(it.second, it.laeq)
+                hourlyState = HourlyState(hourly.hours(), DayScheme.entries.associateWith(hourly::levels))
                 if (alert?.add(it.laeq) == true) mutableAlerts.tryEmit(it.laeq)
             }
             analyzer.process(block)?.let {

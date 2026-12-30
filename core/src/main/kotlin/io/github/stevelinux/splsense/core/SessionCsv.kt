@@ -1,5 +1,6 @@
 package io.github.stevelinux.splsense.core
 
+import java.time.ZoneId
 import java.util.Locale
 import kotlin.math.log10
 import kotlin.math.max
@@ -15,6 +16,9 @@ data class SessionInfo(
     /** What corrects the frequency response, empty if nothing does. */
     val frequencyCorrection: String = "",
 )
+
+/** A note written while measuring. */
+data class Marker(val second: Int, val text: String)
 
 data class SessionSummary(
     val info: SessionInfo,
@@ -34,13 +38,24 @@ data class SessionSummary(
     val alert: AlertStatus?,
     /** LAeq values for plotting, each covering one or more seconds. */
     val curve: List<Double>,
-)
+    val markers: List<Marker>,
+    /** Levels by hour of the day, for long measurements. */
+    val hourly: HourlyLevels,
+    /** Null unless the user chose to save it. */
+    val place: Place?,
+) {
+    /** Long enough for levels by time of day to say something. */
+    val isLong get() = seconds >= 3 * 3600
+}
 
 /**
  * Session file: `# key=value` lines, then one CSV row per second. Rows are
  * appended while measuring, so an interrupted session stays readable.
  */
 object SessionCsv {
+    /** Start of the line that holds the position. */
+    const val PLACE = "# place="
+
     fun header(info: SessionInfo) = buildString {
         appendLine("# started_at_ms=${info.startedAtMillis}")
         appendLine("# source=${clean(info.source)}")
@@ -54,6 +69,13 @@ object SessionCsv {
     fun row(r: SecondRecord) =
         "${r.second},${format(r.laeq)},${format(r.lafMax)},${format(r.lcPeak)}\n"
 
+    /** Written as soon as it is known; a later, better one replaces it. */
+    fun place(p: Place) =
+        String.format(Locale.ROOT, PLACE + "%.6f;%.6f;%.0f\n", p.latitude, p.longitude, p.accuracyMeters)
+
+    /** Goes between the rows, so it is kept even if the session is interrupted. */
+    fun marker(m: Marker) = "# marker=${m.second};${clean(m.text)}\n"
+
     /** Last lines of a session that ended normally. */
     fun footer(averageBands: List<Double>, alert: AlertStatus? = null) = buildString {
         append("# bands_dbz=${averageBands.joinToString(";", transform = ::format)}\n")
@@ -63,8 +85,10 @@ object SessionCsv {
     }
 
     /** Null when the file holds no complete row. */
-    fun summarize(lines: Sequence<String>, maxPoints: Int = 300): SessionSummary? {
+    fun summarize(lines: Sequence<String>, maxPoints: Int = 300, zone: ZoneId = ZoneId.systemDefault()): SessionSummary? {
         val meta = HashMap<String, String>()
+        val markers = ArrayList<Marker>()
+        var hourly: HourlyLevels? = null
         var count = 0
         var energy = 0.0
         var lafMax = Double.NEGATIVE_INFINITY
@@ -82,7 +106,11 @@ object SessionCsv {
         for (line in lines) {
             if (line.startsWith("#")) {
                 val parts = line.removePrefix("#").trim().split("=", limit = 2)
-                if (parts.size == 2) meta[parts[0]] = parts[1]
+                if (parts.size != 2) continue
+                if (parts[0] == "marker") {
+                    val (second, text) = parts[1].split(";", limit = 2).takeIf { it.size == 2 } ?: continue
+                    second.toIntOrNull()?.let { markers += Marker(it, text) }
+                } else meta[parts[0]] = parts[1]
                 continue
             }
             val cells = line.split(",")
@@ -90,6 +118,8 @@ object SessionCsv {
             val laeq = cells[1].toDoubleOrNull() ?: continue
             val max = cells[2].toDoubleOrNull() ?: continue
             val peak = cells[3].toDoubleOrNull() ?: continue
+            val hours = hourly ?: HourlyLevels(meta["started_at_ms"]?.toLongOrNull() ?: 0, zone).also { hourly = it }
+            hours.add(cells[0].toIntOrNull() ?: count, laeq)
             val e = 10.0.pow(laeq / 10)
             count++
             energy += e
@@ -110,7 +140,7 @@ object SessionCsv {
                 }
             }
         }
-        if (count == 0) return null
+        if (count == 0 || hourly == null) return null
         val info = SessionInfo(
             startedAtMillis = meta["started_at_ms"]?.toLongOrNull() ?: 0,
             source = meta["source"].orEmpty(),
@@ -135,6 +165,10 @@ object SessionCsv {
             alert = meta["alert"]?.split(";")?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 4 }
                 ?.let { AlertStatus(AlertRule(it[0], it[1]), events = it[2], secondsAbove = it[3]) },
             curve = curve.map { 10 * log10(it) },
+            markers = markers,
+            hourly = hourly,
+            place = meta["place"]?.split(";")?.mapNotNull { it.toDoubleOrNull() }?.takeIf { it.size == 3 }
+                ?.let { Place(it[0], it[1], it[2]) },
         )
     }
 

@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
@@ -36,6 +37,7 @@ import io.github.stevelinux.splsense.Microphone
 import io.github.stevelinux.splsense.R
 import io.github.stevelinux.splsense.core.FrequencyCorrection
 import io.github.stevelinux.splsense.core.MicrophoneFile
+import io.github.stevelinux.splsense.core.SpectrumAnalyzer
 import io.github.stevelinux.splsense.core.SpectrumFrame
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -45,7 +47,7 @@ import kotlin.math.roundToInt
 
 private const val MAX_FILE_CHARS = 1_000_000
 
-/** Response file and octave corrections of the microphone in use. */
+/** Response file and band corrections of the microphone in use. */
 @Composable
 fun FrequencyPanel(microphone: Microphone, spectrum: SpectrumFrame?, onChange: (FrequencyProfile) -> Unit) {
     val profile = microphone.frequency
@@ -78,13 +80,12 @@ fun FrequencyPanel(microphone: Microphone, spectrum: SpectrumFrame?, onChange: (
             if (invalid) Text(stringResource(R.string.freq_invalid), color = MaterialTheme.colorScheme.error)
 
             if (!editing) {
-                val active = profile.octaves != FrequencyProfile.FLAT
                 TextButton(onClick = { editing = true }) {
-                    Text(stringResource(if (active) R.string.bands_edit_active else R.string.bands_edit))
+                    Text(stringResource(if (profile.hasBands) R.string.bands_edit_active else R.string.bands_edit))
                 }
             } else {
                 Bands(profile, spectrum) {
-                    onChange(profile.copy(octaves = it))
+                    onChange(profile.copy(bands = it))
                     editing = false
                 }
             }
@@ -94,22 +95,30 @@ fun FrequencyPanel(microphone: Microphone, spectrum: SpectrumFrame?, onChange: (
 
 @Composable
 private fun Bands(profile: FrequencyProfile, spectrum: SpectrumFrame?, onApply: (List<Double>) -> Unit) {
-    var values by remember { mutableStateOf(profile.octaves) }
-    val levels = spectrum?.averageOctaves()
+    var values by remember { mutableStateOf(profile.bands) }
+    val thirds = values.size != FrequencyProfile.FLAT.size
+    val levels = if (thirds) spectrum?.averageBands else spectrum?.averageOctaves()
+    // What the running session already applies, on the bands being edited.
+    val applied = FrequencyCorrection.convert(profile.bands, thirds)
     Text(stringResource(R.string.bands_help))
+    val octaveLabel = stringResource(R.string.bands_octaves)
+    val thirdLabel = stringResource(R.string.view_thirds)
+    Choice(listOf(false, true), thirds, { if (it) thirdLabel else octaveLabel }, {
+        values = FrequencyCorrection.convert(values, it)
+    }, Modifier.fillMaxWidth())
     Row {
-        Heading("Hz", 44)
+        Heading("Hz", 52)
         Heading(stringResource(R.string.bands_measured), 72)
         Text("", Modifier.weight(1f))
         Heading("dB", 52, TextAlign.End)
     }
-    FrequencyCorrection.OCTAVE_LABELS.forEachIndexed { i, label ->
+    (if (thirds) SpectrumAnalyzer.LABELS else FrequencyCorrection.OCTAVE_LABELS).forEachIndexed { i, label ->
         val description = stringResource(R.string.bands_slider, label)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, Modifier.width(44.dp))
+            Text(label, Modifier.width(52.dp))
             // Shows what the reading becomes, so the user can match the reference.
             Text(
-                levels?.let { (it[i] + values[i] - profile.octaves[i]).db() } ?: "–",
+                levels?.let { (it[i] + values[i] - applied[i]).db() } ?: "–",
                 Modifier.width(72.dp),
                 style = MaterialTheme.typography.bodyLarge.tabular(),
             )
@@ -131,7 +140,7 @@ private fun Bands(profile: FrequencyProfile, spectrum: SpectrumFrame?, onApply: 
     }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Button(onClick = { onApply(values) }) { Text(stringResource(R.string.bands_apply)) }
-        TextButton(onClick = { values = FrequencyProfile.FLAT }) { Text(stringResource(R.string.bands_clear)) }
+        TextButton(onClick = { values = values.map { 0.0 } }) { Text(stringResource(R.string.bands_clear)) }
     }
 }
 

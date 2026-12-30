@@ -26,10 +26,17 @@ Il PDF si rigenera dopo ogni modifica del manuale con `python3 docs/manuale/pdf.
 - Spettro FFT con righe ogni 2,9 Hz, media, tenuta dei massimi, cursore ed elenco dei toni principali
 - Avviso di soglia silenzioso, a schermo o con notifica, con numero e durata dei superamenti
 - Dose NIOSH e OSHA, LEX,8h
+- Tempo di riverbero (RT60) per ottave da 125 Hz a 8 kHz, con media di più misure e curva di decadimento
+- Generatore di rumore rosa e bianco, toni e sweep, sul canale sinistro, destro o entrambi
+- Piantina: livelli misurati nei punti toccati su un'immagine, con uniformità ed esportazione
+- Monitoraggio lungo con arresto automatico e livelli Lday, Levening, Lnight e Lden
+- Note durante la misura, riportate su grafico, PDF e CSV
+- Confronto tra due sessioni salvate
+- Posizione facoltativa, senza Internet, con esportazione KML per Google Earth
 - Calibrazione per confronto con uno strumento di riferimento, con avviso se il suono non è costante
 - Taratura automatica: la fotocamera legge il display di un fonometro professionale
 - Scelta del microfono (integrato, USB, cuffie con filo), ciascuno con la propria correzione
-- Correzione in frequenza, con il file del microfono esterno (`.txt`, `.cal`, `.frd`) o per bande d'ottava
+- Correzione in frequenza, con il file del microfono esterno (`.txt`, `.cal`, `.frd`) o per ottave e terzi d'ottava
 - Foto e video con il livello sovrapposto (i video sono senza audio)
 - Misura anche a schermo spento
 - Storico delle sessioni, esportazione CSV (una riga al secondo) e rapporto PDF

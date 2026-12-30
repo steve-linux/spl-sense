@@ -43,9 +43,14 @@ su App Store 5,99 $ al mese o 49,99 $ all'anno (ottobre 2026).
 - Avviso quando il livello resta oltre una soglia, come in Sound Meter: dB & Spectrum
 - Spettro FFT a banda stretta, come in Decibel X, OpeNoise e Sound Meter: dB & Spectrum
 
+## Aggiunte nella versione 0.5
+
+- Tempo di riverbero, generatore di segnali e piantina con i punti di misura
+- Monitoraggio lungo con Lden, note durante la misura e confronto tra due sessioni
+- Posizione facoltativa senza Internet e correzione per terzi d'ottava
+
 ## Non ancora incluse
 
-- Correzione per terzi d'ottava
 - Ponderazioni B e ITU-R 468
 - Esportazione HTML
-- Mappa delle misure
+- Mappa delle misure dentro l'app: richiederebbe Internet

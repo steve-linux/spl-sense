@@ -10,6 +10,7 @@ import android.graphics.pdf.PdfDocument
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
+import io.github.stevelinux.splsense.core.DayScheme
 import io.github.stevelinux.splsense.core.SessionSummary
 import io.github.stevelinux.splsense.core.SpectrumAnalyzer
 import io.github.stevelinux.splsense.core.dailyExposure
@@ -18,25 +19,37 @@ import io.github.stevelinux.splsense.ui.duration
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
+import java.util.Locale
 
-/** One-page A4 report of a saved session. */
-class ReportPdf(private val context: Context, private val summary: SessionSummary, private val note: String) {
+/** A4 report of a saved session: one page, more only if there are many notes. */
+class ReportPdf(
+    private val context: Context,
+    private val summary: SessionSummary,
+    private val note: String,
+    private val scheme: DayScheme,
+) {
     private val text = TextPaint(Paint.ANTI_ALIAS_FLAG)
     private val shape = Paint(Paint.ANTI_ALIAS_FLAG)
 
     fun write(file: File) {
         val document = PdfDocument()
         try {
-            val page = document.startPage(PdfDocument.PageInfo.Builder(WIDTH, HEIGHT, 1).create())
-            draw(page.canvas)
-            document.finishPage(page)
+            var written = 0
+            var number = 1
+            do {
+                val page = document.startPage(PdfDocument.PageInfo.Builder(WIDTH, HEIGHT, number).create())
+                written = if (number == 1) draw(page.canvas) else page.canvas.markers(written, MARGIN + 18f, HEIGHT - MARGIN)
+                document.finishPage(page)
+                number++
+            } while (written < summary.markers.size)
             file.outputStream().use(document::writeTo)
         } finally {
             document.close()
         }
     }
 
-    fun draw(canvas: Canvas) {
+    /** Draws the first page and returns how many notes found room on it. */
+    fun draw(canvas: Canvas): Int {
         canvas.drawColor(Color.WHITE)
         val info = summary.info
         var y = MARGIN + 18f
@@ -56,7 +69,10 @@ class ReportPdf(private val context: Context, private val summary: SessionSummar
         )
         if (info.frequencyCorrection.isNotEmpty()) {
             y = canvas.field(
-                R.string.freq_title, info.frequencyCorrection.replace("octaves", context.getString(R.string.report_bands_correction)), y,
+                R.string.freq_title, info.frequencyCorrection
+                    .replace("octaves", context.getString(R.string.report_bands_correction))
+                    .replace("thirds", context.getString(R.string.report_thirds_correction)),
+                y,
             )
         }
         summary.alert?.let {
@@ -65,6 +81,10 @@ class ReportPdf(private val context: Context, private val summary: SessionSummar
                 context.getString(R.string.report_alert, it.rule.thresholdDb, it.events, duration(it.secondsAbove)),
                 y,
             )
+        }
+        summary.place?.let {
+            val at = String.format(Locale.ROOT, "%.5f, %.5f (±%.0f m)", it.latitude, it.longitude, it.accuracyMeters)
+            y = canvas.field(R.string.place_title, at, y)
         }
         if (note.isNotBlank()) y = canvas.field(R.string.report_note, note.trim(), y, maxLines = 4)
 
@@ -80,20 +100,55 @@ class ReportPdf(private val context: Context, private val summary: SessionSummar
         )
         y = canvas.values(main, y, 22f)
         y = canvas.values(secondary, y, 14f)
+        if (summary.isLong) {
+            val levels = summary.hourly.levels(scheme)
+            fun hours(from: Int, to: Int) = String.format(Locale.ROOT, " %02d-%02d", from, to)
+            y = canvas.values(
+                listOf(
+                    "Lden" to (levels.lden?.db() ?: "–"),
+                    "Lday" + hours(scheme.day, scheme.evening) to (levels.day.db?.db() ?: "–"),
+                    "Levening" + hours(scheme.evening, scheme.night) to (levels.evening.db?.db() ?: "–"),
+                    "Lnight" + hours(scheme.night, scheme.day) to (levels.night.db?.db() ?: "–"),
+                ),
+                y, 14f,
+            )
+        }
 
         y += 14
         canvas.label(context.getString(R.string.report_curve), MARGIN, y, 11f, INK, bold = true)
-        y = canvas.curve(y + 12, 150f)
+        y = canvas.curve(y + 14, 150f)
 
         summary.bands?.let { bands ->
             y += 30
             canvas.label(context.getString(R.string.report_bands), MARGIN, y, 11f, INK, bold = true)
             canvas.bands(bands, y + 12, 130f)
+            y += 12 + 130 + 12
         }
 
-        val footer = context.getString(R.string.report_method) + " " + context.getString(R.string.disclaimer)
+        val method = if (summary.isLong) context.getString(R.string.monitor_note) + " " else ""
+        val footer = context.getString(R.string.report_method) + " " + method + context.getString(R.string.disclaimer)
         val layout = paragraph(footer, 8f, MUTED, (RIGHT - MARGIN).toInt())
-        canvas.drawAt(layout, MARGIN, HEIGHT - MARGIN - layout.height)
+        val footerTop = HEIGHT - MARGIN - layout.height
+        canvas.drawAt(layout, MARGIN, footerTop)
+        return if (summary.markers.isEmpty()) 0 else canvas.markers(0, y + 26, footerTop - 10)
+    }
+
+    /** Writes notes from [first] on until [bottom]; returns the index of the next one. */
+    private fun Canvas.markers(first: Int, top: Float, bottom: Float): Int {
+        var y = top
+        if (y + 16 > bottom) return first
+        label(context.getString(R.string.marker_title), MARGIN, y, 11f, INK, bold = true)
+        y += 16
+        for (i in first until summary.markers.size) {
+            val marker = summary.markers[i]
+            val layout = paragraph(marker.text, 10f, INK, (RIGHT - MARGIN - 80).toInt(), maxLines = 3)
+            if (y + layout.height - 10 > bottom) return i
+            label("${i + 1}", MARGIN, y, 10f, ACCENT, bold = true)
+            label(duration(marker.second), MARGIN + 24, y, 10f, MUTED)
+            drawAt(layout, MARGIN + 80, y - layout.getLineBaseline(0))
+            y += layout.height + 3
+        }
+        return summary.markers.size
     }
 
     private fun Canvas.field(label: Int, value: String, y: Float, maxLines: Int = 1): Float {
@@ -127,6 +182,13 @@ class ReportPdf(private val context: Context, private val summary: SessionSummar
         shape.style = Paint.Style.STROKE
         shape.strokeWidth = 1.2f
         drawPath(path, shape)
+        shape.color = MUTED
+        shape.strokeWidth = 0.5f
+        summary.markers.forEachIndexed { i, marker ->
+            val x = PLOT_X + (RIGHT - PLOT_X) * (marker.second / summary.seconds.toFloat()).coerceAtMost(1f)
+            drawLine(x, top, x, top + height, shape)
+            label("${i + 1}", x, top - 2, 7f, MUTED, align = Paint.Align.CENTER)
+        }
         val bottom = top + height + 12
         label("00:00", PLOT_X, bottom, 8f, MUTED)
         label(duration(summary.seconds), RIGHT, bottom, 8f, MUTED, align = Paint.Align.RIGHT)

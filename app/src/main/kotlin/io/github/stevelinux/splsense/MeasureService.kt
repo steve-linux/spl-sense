@@ -1,6 +1,7 @@
 package io.github.stevelinux.splsense
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -13,6 +14,7 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import android.os.VibrationEffect
 import android.os.Vibrator
 import androidx.core.app.NotificationCompat
@@ -33,6 +35,13 @@ import java.util.Date
 class MeasureService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var watcher: Job? = null
+    private val wakeLock by lazy {
+        getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SplSense:measure")
+            .apply { setReferenceCounted(false) }
+    }
+    private val locationFinder by lazy {
+        LocationFinder(this) { if ((application as SplSenseApp).settings.savePlace) meter.setPlace(it) }
+    }
     private val meter get() = (application as SplSenseApp).meter
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -55,6 +64,10 @@ class MeasureService : Service() {
             return START_NOT_STICKY
         }
         meter.start()
+        // Without a time limit: a measurement may last for days and ends in onDestroy.
+        @SuppressLint("WakelockTimeout")
+        wakeLock.acquire()
+        if ((application as SplSenseApp).settings.savePlace) locationFinder.start()
         watcher?.cancel()
         watcher = scope.launch {
             val alerts = launch { meter.alerts.collect(::onAlert) }
@@ -67,6 +80,8 @@ class MeasureService : Service() {
 
     override fun onDestroy() {
         meter.stop()
+        wakeLock.release()
+        locationFinder.stop()
         scope.cancel()
         super.onDestroy()
     }

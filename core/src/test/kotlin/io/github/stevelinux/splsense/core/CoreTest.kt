@@ -237,14 +237,14 @@ class FrequencyCorrectionTest {
         assertEquals(0.0, correction.gainDb(1000.0), 1e-9)
         assertEquals(7.0, correction.gainDb(100.0), 1e-9)
         assertEquals(-6.0, correction.gainDb(10000.0), 1e-9)
-        assertTrue(FrequencyCorrection(octaves = List(8) { 0.0 }).isFlat)
+        assertTrue(FrequencyCorrection(bands = List(8) { 0.0 }).isFlat)
         assertFalse(correction.isFlat)
     }
 
     @Test
     fun `filtered tones come out at the corrected level`() {
         val octaves = listOf(6.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -4.0)
-        val correction = FrequencyCorrection(octaves = octaves)
+        val correction = FrequencyCorrection(bands = octaves)
         for ((hz, expected) in listOf(63.0 to 6.0, 1000.0 to 0.0, 8000.0 to -4.0)) {
             val filter = CorrectionFilter(correction, RATE)
             val meter = LevelMeter(RATE, 120.0)

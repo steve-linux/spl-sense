@@ -3,9 +3,12 @@ package io.github.stevelinux.splsense
 import android.content.Context
 import androidx.core.content.edit
 import io.github.stevelinux.splsense.core.AlertRule
+import io.github.stevelinux.splsense.core.DayScheme
 import io.github.stevelinux.splsense.core.Speed
+import io.github.stevelinux.splsense.core.SpectrumAnalyzer
 import io.github.stevelinux.splsense.core.Weighting
 import io.github.stevelinux.splsense.ui.LevelDisplay
+import java.util.Locale
 
 data class AlertSettings(
     val enabled: Boolean = false,
@@ -48,6 +51,20 @@ class Settings(context: Context) {
             putBoolean("alert_vibrate", value.vibrate)
         }
 
+    var dayScheme: DayScheme
+        get() = DayScheme.entries.find { it.name == screen.getString("day_scheme", null) }
+            ?: if (Locale.getDefault().country == "IT") DayScheme.ITALY else DayScheme.EU
+        set(value) = screen.edit { putString("day_scheme", value.name) }
+
+    /** Hours after which a measurement stops by itself, 0 for never. */
+    var autoStopHours: Int
+        get() = screen.getInt("auto_stop", 0)
+        set(value) = screen.edit { putInt("auto_stop", value) }
+
+    var savePlace: Boolean
+        get() = screen.getBoolean("save_place", false)
+        set(value) = screen.edit { putBoolean("save_place", value) }
+
     /** Input chosen by the user, or null to follow the system. */
     var inputKey: String?
         get() = screen.getString("input", null)
@@ -62,19 +79,19 @@ class Settings(context: Context) {
     }
 
     fun frequencyProfile(micKey: String): FrequencyProfile {
-        val octaves = calibration.getString("octaves/$micKey", null)
+        val bands = calibration.getString("octaves/$micKey", null)
             ?.split(";")?.mapNotNull { it.toDoubleOrNull() }
-            ?.takeIf { it.size == FrequencyProfile.FLAT.size }
+            ?.takeIf { it.size == FrequencyProfile.FLAT.size || it.size == SpectrumAnalyzer.CENTERS.size }
         return FrequencyProfile(
             fileName = calibration.getString("file/$micKey", null),
             fileText = calibration.getString("response/$micKey", null),
-            octaves = octaves ?: FrequencyProfile.FLAT,
+            bands = bands ?: FrequencyProfile.FLAT,
         )
     }
 
     fun setFrequencyProfile(micKey: String, profile: FrequencyProfile) = calibration.edit {
         putString("file/$micKey", profile.fileName)
         putString("response/$micKey", profile.fileText)
-        putString("octaves/$micKey", profile.octaves.joinToString(";"))
+        putString("octaves/$micKey", profile.bands.joinToString(";"))
     }
 }
