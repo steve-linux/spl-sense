@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SPL Sense, prova web</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#060d1f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SPL Sense">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>SPL Sense</h1>
+  <p>Prova web</p>
+</header>
+<main>
+  <section class="meter" aria-label="Livello">
+    <p class="value" id="level">--,-</p>
+    <p class="unit"><span id="unit">dBA</span> · <span id="state">non calibrato</span></p>
+    <p class="notice" id="notice" role="status">Premi Avvia e consenti l'uso del microfono. L'audio resta sul telefono.</p>
+    <div class="row">
+      <fieldset id="weighting"><legend>Ponderazione</legend>
+        <label><input type="radio" name="weighting" value="A" checked><span>A</span></label>
+        <label><input type="radio" name="weighting" value="C"><span>C</span></label>
+        <label><input type="radio" name="weighting" value="Z"><span>Z</span></label>
+      </fieldset>
+      <fieldset id="speed"><legend>Risposta</legend>
+        <label><input type="radio" name="speed" value="fast" checked><span>Fast</span></label>
+        <label><input type="radio" name="speed" value="slow"><span>Slow</span></label>
+      </fieldset>
+    </div>
+    <dl class="stats">
+      <div><dt>Leq</dt><dd id="leq">--,-</dd></div>
+      <div><dt>Min</dt><dd id="min">--,-</dd></div>
+      <div><dt>Max</dt><dd id="max">--,-</dd></div>
+      <div><dt>Picco C</dt><dd id="peak">--,-</dd></div>
+      <div><dt>Durata</dt><dd id="time">0:00</dd></div>
+    </dl>
+    <button class="main" id="toggle">Avvia</button>
+  </section>
+
+  <section>
+    <h2>Spettro</h2>
+    <p class="soft" id="band">Terzi d'ottava in dBZ. Tocca una barra per leggerla.</p>
+    <canvas id="spectrum" role="img" aria-label="Spettro in terzi d'ottava da 31,5 Hz a 16 kHz"></canvas>
+  </section>
+
+  <section>
+    <h2>1. Il livello resta fermo?</h2>
+    <p>Fai suonare un rumore costante, per esempio rumore rosa, da un altro apparecchio. Non usare questo telefono: Safari potrebbe cancellare il suono che riproduce lui stesso. Avvia la misura, poi non toccare nulla per 30 secondi.</p>
+    <button id="stability" disabled>Prova per 30 secondi</button>
+    <p class="result" id="stabilityResult" role="status"></p>
+  </section>
+
+  <section>
+    <h2>2. Calibrazione</h2>
+    <p>Con lo stesso rumore costante, tieni il fonometro accanto al microfono, scrivi il valore che leggi e misura. Usa la stessa ponderazione sui due strumenti.</p>
+    <div class="ask">
+      <label for="reference">Fonometro, in <span id="referenceUnit">dBA</span></label>
+      <input id="reference" type="text" inputmode="decimal" autocomplete="off" placeholder="74,0">
+      <button id="calibrate" disabled>Misura 5 secondi</button>
+    </div>
+    <p class="result" id="calibrationResult" role="status"></p>
+    <div class="row"><button id="apply" hidden>Applica la correzione</button><button class="plain" id="reset" hidden>Torna a non calibrato</button></div>
+    <p>Poi alza il volume di almeno 10 dB e misura ancora, senza applicare di nuovo: se il telefono comprime il suono, qui si vede.</p>
+    <p class="result" id="linearityResult" role="status"></p>
+  </section>
+
+  <section>
+    <h2>3. Mandami i risultati</h2>
+    <p>Questo testo contiene solo misure e impostazioni del microfono, niente audio. Copialo e incollalo nella conversazione del progetto.</p>
+    <pre id="report" tabindex="0"></pre>
+    <button id="copy">Copia i risultati</button>
+  </section>
+
+  <footer>
+    <p>Non è un fonometro certificato. Se blocchi il telefono o cambi app, la misura si ferma.</p>
+    <p><a href="https://github.com/steve-linux/spl-sense/tree/claude/project-thread-pborka/web">Codice sorgente</a>, licenza GNU GPL 3.</p>
+  </footer>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

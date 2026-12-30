@@ -1,0 +1,10 @@
+{
+  "name": "SPL Sense, prova web",
+  "short_name": "SPL Sense",
+  "lang": "it",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#060d1f",
+  "theme_color": "#060d1f",
+  "icons": [{ "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }]
+}

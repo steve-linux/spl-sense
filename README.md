@@ -114,3 +114,10 @@ Le librerie usate (AndroidX, CameraX, Kotlin) hanno licenza Apache 2.0, compatib
 
 La cartella `site` contiene il sito, in HTML statico senza compilazione. `netlify.toml` indica a Netlify
 di pubblicarla così com'è. Il download dell'app rimanda alle versioni pubblicate su GitHub.
+
+## Prova web
+
+La cartella `web` contiene una prova per il browser, pensata per capire se su iPhone la misura è stabile:
+livello, Leq, spettro, calibrazione, prova di stabilità e confronto a due livelli. Si pubblica su un progetto
+Netlify separato dal sito. I calcoli sono riscritti in JavaScript da `core`; si provano con `npm test` in `web`.
+Safari può elaborare il suono del microfono anche quando gli si chiede di non farlo, quindi i valori vanno verificati.

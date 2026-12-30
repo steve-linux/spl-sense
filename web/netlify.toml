@@ -1,0 +1,12 @@
+# Prova per iPhone, su un progetto Netlify diverso dal sito pubblico.
+[build]
+  publish = "public"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'none'; img-src 'self'; font-src 'self'; style-src 'self'; script-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    Permissions-Policy = "microphone=(self), screen-wake-lock=(self), camera=(), geolocation=()"
+    X-Content-Type-Options = "nosniff"
+    X-Robots-Tag = "noindex"
+    Referrer-Policy = "no-referrer"
