@@ -4,8 +4,13 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -13,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -21,6 +27,14 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.stevelinux.splsense.core.DayScheme
+import io.github.stevelinux.splsense.core.DecayRange
+import io.github.stevelinux.splsense.core.BandDecay
+import io.github.stevelinux.splsense.core.HourlyLevels
+import io.github.stevelinux.splsense.core.Marker
+import io.github.stevelinux.splsense.core.ReverbCapture
+import io.github.stevelinux.splsense.core.ReverbResult
+import io.github.stevelinux.splsense.core.SecondRecord
 import io.github.stevelinux.splsense.core.AlertRule
 import io.github.stevelinux.splsense.core.AlertStatus
 import io.github.stevelinux.splsense.core.CalibrationReading
@@ -41,6 +55,8 @@ import io.github.stevelinux.splsense.ui.SplSenseTheme
 import io.github.stevelinux.splsense.ui.HistoryScreen
 import io.github.stevelinux.splsense.ui.LevelDisplay
 import io.github.stevelinux.splsense.ui.MeasureScreen
+import io.github.stevelinux.splsense.ui.MonitorTool
+import io.github.stevelinux.splsense.ui.ReverbContent
 import io.github.stevelinux.splsense.ui.SpectrumScreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -71,6 +87,13 @@ class ScreenTest {
         compose.onNodeWithText("Avvia una misura per vedere lo spettro.").assertIsDisplayed()
         compose.onNodeWithText("Storico").performClick()
         compose.waitForIdle()
+        compose.onNodeWithText("Strumenti").performClick()
+        compose.onNodeWithText("Generatore").performClick()
+        compose.onNodeWithText("Tono").performClick()
+        save("generator")
+        compose.onNodeWithText("Giorno e notte").performClick()
+        compose.onNodeWithText("24 h").performClick()
+        assertEquals(24, app.settings.autoStopHours)
         compose.onNodeWithText("Calibrazione").performClick()
         compose.onNodeWithText("Automatico (scelto da Android)").assertIsDisplayed()
     }
@@ -175,9 +198,12 @@ class ScreenTest {
         compose.onNodeWithText("Applica la correzione").performScrollTo()
         compose.onNodeWithText("Misurati 88,2 dB, correzione +7,3 dB").assertIsDisplayed()
         save("calibration-result")
-        compose.onNodeWithText("Correggi per bande d'ottava").performScrollTo().performClick()
+        compose.onNodeWithText("Correggi per bande").performScrollTo().performClick()
         compose.onNodeWithText("Azzera").performScrollTo().assertIsDisplayed()
         save("calibration-bands")
+        compose.onNodeWithText("Terzi d'ottava").performScrollTo().performClick()
+        compose.onNodeWithText("31.5").performScrollTo()
+        save("calibration-thirds")
     }
 
     @Test
@@ -213,19 +239,21 @@ class ScreenTest {
     fun history() {
         val writer = app.sessions.open(SessionInfo(1_798_270_000_000, "UNPROCESSED", "built-in", 130.0, true))
         LevelMeter(RATE, 100.0).process(noise(90)).forEach(writer::append)
+        writer.mark(Marker(21, "Passa un camion"))
+        writer.mark(Marker(57, "Finestra chiusa"))
         writer.finish(
             SpectrumAnalyzer.LABELS.indices.map { 40.0 - it / 2 },
             AlertStatus(AlertRule(65, 1), events = 9, secondsAbove = 48),
         )
         app.sessions.closeActive()
-        show { HistoryScreen(app.sessions, running = false) }
+        show { HistoryScreen(app.sessions, running = false, DayScheme.ITALY) }
         compose.waitUntil(5000) {
             compose.onAllNodes(androidx.compose.ui.test.hasText("Esporta CSV")).fetchSemanticsNodes().isNotEmpty()
         }
         save("history")
         val session = app.sessions.list().single()
         // Robolectric has no PdfDocument, so the page is drawn on a bitmap instead.
-        val report = ReportPdf(compose.activity, session.summary, "Cortile interno, finestra aperta, traffico regolare")
+        val report = ReportPdf(compose.activity, session.summary, "Cortile interno, finestra aperta, traffico regolare", DayScheme.ITALY)
         val scale = 2
         val page = Bitmap.createBitmap(ReportPdf.WIDTH * scale, ReportPdf.HEIGHT * scale, Bitmap.Config.ARGB_8888)
         report.draw(Canvas(page).apply { scale(scale.toFloat(), scale.toFloat()) })
@@ -235,6 +263,98 @@ class ScreenTest {
         compose.onNodeWithText("Rapporto PDF").assertIsDisplayed()
         compose.onNodeWithText("Elimina").performClick()
         compose.onNodeWithText("Eliminare questa sessione?").assertIsDisplayed()
+    }
+
+    @Test
+    fun reverberation() {
+        fun result(scale: Double) = ReverbResult(
+            listOf(1.10, 0.92, 0.81, 0.74, 0.70, 0.61, null).mapIndexed { i, rt ->
+                val seconds = rt?.times(scale)
+                val curve = List(120) { (-60 * it * 0.01 / (seconds ?: 0.5)).toFloat() }
+                BandDecay(seconds, seconds?.let { DecayRange.T30 }, if (rt == null) 28.0 else 52.0 - i, i != 0, curve)
+            },
+            clipped = false,
+        )
+        var state by mutableStateOf(MeterState(running = true, reverb = ReverbCapture.Phase.READY))
+        var results by mutableStateOf(emptyList<ReverbResult>())
+        show {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(16.dp)) {
+                ReverbContent(state, results, {}, {}, {}, {}, {})
+            }
+        }
+        save("reverb-ready")
+        state = MeterState(running = true)
+        results = listOf(result(1.0), result(1.04))
+        compose.onNodeWithText("0,79 s").assertIsDisplayed()
+        save("reverb")
+        compose.onNodeWithText("Condividi").performScrollTo()
+        compose.onNodeWithText("8k").performScrollTo().performClick()
+        compose.onNodeWithText("Picco solo 28,0 dB sopra il rumore: ne servono almeno 35").performScrollTo()
+        save("reverb-curve")
+    }
+
+    @Test
+    fun monitor() {
+        val rome = java.time.ZoneId.of("Europe/Rome")
+        val hourly = HourlyLevels(1_798_300_000_000, rome)
+        repeat(20 * 3600) { hourly.add(it, 52 + 9 * sin(PI * it / 43200)) }
+        val state = measured(80.0).copy(
+            hourly = HourlyState(hourly.hours(), DayScheme.entries.associateWith(hourly::levels)),
+        )
+        show {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(16.dp)) {
+                MonitorTool(app.settings, state) {}
+            }
+        }
+        compose.onNodeWithText("Italia: 6, 20, 22").performScrollTo().performClick()
+        compose.onNodeWithText("Impostazioni della batteria").performScrollTo()
+        save("monitor")
+    }
+
+    @Test
+    fun notesAndLongSession() {
+        val state = measured(94.0).copy(markers = listOf(Marker(12, "Inizia la musica"), Marker(48, "Passa un camion")))
+        show { MeasureScreen(state, Weighting.A, Speed.FAST, LevelDisplay.ARC, AlertSettings(), {}, {}, {}, {}, {}, {}, autoStopHours = 8) }
+        compose.onNodeWithText("Aggiungi una nota adesso").performScrollTo()
+        save("markers")
+
+        val writer = app.sessions.open(SessionInfo(1_798_270_000_000, "UNPROCESSED", "built-in", 130.0, true))
+        for (second in 0 until 30 * 3600) {
+            val level = 52 + 9 * sin(PI * second / 43200)
+            writer.append(SecondRecord(second, level, level + 4, level + 20))
+        }
+        for (i in 1..30) writer.mark(Marker(i * 3500, "Nota numero $i, con un testo abbastanza lungo da occupare quasi tutta la riga"))
+        writer.finish(SpectrumAnalyzer.LABELS.indices.map { 40.0 - it / 2 }, null)
+        app.sessions.closeActive()
+        val summary = app.sessions.list().single().summary
+        val page = Bitmap.createBitmap(ReportPdf.WIDTH * 2, ReportPdf.HEIGHT * 2, Bitmap.Config.ARGB_8888)
+        val written = ReportPdf(compose.activity, summary, "", DayScheme.ITALY).draw(Canvas(page).apply { scale(2f, 2f) })
+        write(page, "report-long")
+        assertTrue("$written notes on the first page", written in 0..29)
+    }
+
+    @Test
+    fun comparison() {
+        fun session(start: Long, offset: Double, bands: (Int) -> Double) {
+            val writer = app.sessions.open(SessionInfo(start, "UNPROCESSED", "built-in", 130.0, true))
+            LevelMeter(RATE, offset).process(noise(if (offset > 97) 90 else 70)).forEach(writer::append)
+            writer.finish(SpectrumAnalyzer.LABELS.indices.map(bands), null)
+        }
+        session(1_798_270_000_000, 100.0) { 60.0 - it / 2 }
+        session(1_798_290_000_000, 94.0) { 58.0 - it * 0.8 + if (it == 9) 6 else 0 }
+        app.sessions.closeActive()
+        show { HistoryScreen(app.sessions, running = false, DayScheme.ITALY) }
+        compose.waitUntil(5000) {
+            compose.onAllNodes(androidx.compose.ui.test.hasText("Confronta")).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onAllNodes(androidx.compose.ui.test.hasText("Confronta"))[0].performClick()
+        save("compare-pick")
+        compose.onNodeWithText("Confronta con questa").performClick()
+        compose.onNodeWithText("Confronto tra due misure").assertIsDisplayed()
+        assertTrue(compose.onAllNodes(androidx.compose.ui.test.hasText("-6,0")).fetchSemanticsNodes().size >= 3)
+        save("compare")
+        compose.onNodeWithText("Chiudi").performScrollTo()
+        save("compare-bands")
     }
 
     private fun show(content: @Composable () -> Unit) =

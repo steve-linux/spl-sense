@@ -69,16 +69,14 @@ object MicrophoneFile {
  *
  * @param microphone response of the microphone, which gets inverted. It is taken
  *   relative to 1 kHz, so loading a file keeps a level calibration made there.
- * @param octaves dB to add around each centre of [OCTAVES], or empty.
+ * @param bands dB to add around each centre of [OCTAVES] or of
+ *   [SpectrumAnalyzer.CENTERS] (third octaves), or empty.
  */
 class FrequencyCorrection(
     private val microphone: ResponseCurve? = null,
-    octaves: List<Double> = emptyList(),
+    bands: List<Double> = emptyList(),
 ) {
-    private val bands = octaves.takeIf { list -> list.any { it != 0.0 } }?.let {
-        require(it.size == OCTAVES.size)
-        ResponseCurve(OCTAVES.toDoubleArray(), it.toDoubleArray())
-    }
+    private val bands = bands.takeIf { list -> list.any { it != 0.0 } }?.let(::bandCurve)
 
     val isFlat get() = microphone == null && bands == null
 
@@ -92,6 +90,20 @@ class FrequencyCorrection(
         const val MAX_GAIN_DB = 30.0
         val OCTAVES = listOf(63.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0)
         val OCTAVE_LABELS = listOf("63", "125", "250", "500", "1k", "2k", "4k", "8k")
+
+        /** Same correction on third octaves, or back on octaves. */
+        fun convert(bands: List<Double>, toThirds: Boolean): List<Double> {
+            val centers = if (toThirds) SpectrumAnalyzer.CENTERS else OCTAVES
+            if (bands.size == centers.size) return bands
+            if (toThirds) return bandCurve(bands).let { curve -> centers.map(curve::at) }
+            return OCTAVES.indices.map { (2 + 3 * it..4 + 3 * it).sumOf { third -> bands[third] } / 3 }
+        }
+
+        private fun bandCurve(bands: List<Double>): ResponseCurve {
+            val centers = if (bands.size == OCTAVES.size) OCTAVES else SpectrumAnalyzer.CENTERS
+            require(bands.size == centers.size)
+            return ResponseCurve(centers.toDoubleArray(), bands.toDoubleArray())
+        }
     }
 }
 

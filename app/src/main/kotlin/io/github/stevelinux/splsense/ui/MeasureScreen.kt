@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import io.github.stevelinux.splsense.AlertSettings
 import io.github.stevelinux.splsense.MeterState
 import io.github.stevelinux.splsense.R
+import io.github.stevelinux.splsense.core.Marker
 import io.github.stevelinux.splsense.core.Speed
 import io.github.stevelinux.splsense.core.Weighting
 
@@ -48,6 +49,8 @@ fun MeasureScreen(
     onAlert: (AlertSettings) -> Unit,
     onToggle: () -> Unit,
     onCamera: () -> Unit,
+    onMark: (Marker) -> Unit = {},
+    autoStopHours: Int = 0,
 ) {
     val levels = state.snapshot?.get(weighting)
     Column(
@@ -69,6 +72,13 @@ fun MeasureScreen(
         }
 
         StartStopButton(state.running, onToggle)
+        if (autoStopHours > 0) {
+            Text(
+                stringResource(R.string.auto_stop_active, autoStopHours),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         OutlinedButton(onCamera, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text(stringResource(R.string.camera_open))
         }
@@ -99,6 +109,7 @@ fun MeasureScreen(
             }
         }
 
+        MarkerPanel(state, onMark)
         AlertPanel(alert, state.alert, onAlert)
 
         Panel(stringResource(R.string.exposure)) {
@@ -166,9 +177,12 @@ internal fun <T> Choice(
     }
 }
 
-/** Line of levels on a fixed 20-120 dB scale; [capacity] points fill the width. */
+/**
+ * Line of levels on a fixed 20-120 dB scale; [capacity] points fill the width.
+ * [marks] are numbered positions from 0 to 1.
+ */
 @Composable
-fun Curve(values: List<Double>, capacity: Int, modifier: Modifier) {
+fun Curve(values: List<Double>, capacity: Int, modifier: Modifier, marks: List<Float> = emptyList()) {
     val line = MaterialTheme.colorScheme.primary
     val grid = MaterialTheme.colorScheme.outlineVariant
     val measurer = rememberTextMeasurer()
@@ -190,5 +204,11 @@ fun Curve(values: List<Double>, capacity: Int, modifier: Modifier) {
             if (i == 0) path.moveTo(start, y(db)) else path.lineTo(start + i * step, y(db))
         }
         drawPath(path, line, style = Stroke(2.dp.toPx(), join = StrokeJoin.Round))
+        marks.forEachIndexed { i, position ->
+            val x = left + (size.width - left) * position.coerceIn(0f, 1f)
+            val text = measurer.measure("${i + 1}", style)
+            drawLine(style.color, Offset(x, text.size.height.toFloat()), Offset(x, size.height), 1.dp.toPx())
+            drawText(text, topLeft = Offset((x - text.size.width / 2).coerceAtMost(size.width - text.size.width), 0f))
+        }
     }
 }

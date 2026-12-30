@@ -16,4 +16,10 @@ class MainActivity : ComponentActivity() {
             SplSenseTheme { SplSenseScreen(app) }
         }
     }
+
+    /** Without its screen a test signal could not be stopped quickly. */
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) (application as SplSenseApp).generator.stop()
+    }
 }

@@ -5,6 +5,10 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.stevelinux.splsense.core.AlertRule
+import io.github.stevelinux.splsense.core.Marker
+import io.github.stevelinux.splsense.core.ReverbAnalysis
+import io.github.stevelinux.splsense.core.ReverbCapture
+import io.github.stevelinux.splsense.core.Signal
 import io.github.stevelinux.splsense.core.Weighting
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -23,6 +27,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowAudioRecord
 import java.nio.ByteBuffer
 import kotlin.math.PI
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -118,7 +123,66 @@ class MeterEngineTest {
         val saved = app.sessions.list().single().summary
         assertEquals("mic.txt + octaves", saved.info.frequencyCorrection)
         assertEquals(95.0, saved.bands!![15], 0.3)
-        assertEquals(octaves, app.settings.frequencyProfile(key).octaves)
+        assertEquals(octaves, app.settings.frequencyProfile(key).bands)
+    }
+
+    @Test
+    fun `notes are saved and a third octave correction is applied`() {
+        val meter = app.meter
+        meter.start()
+        await { (meter.state.value.snapshot?.seconds ?: 0.0) > 1 }
+        val thirds = List(28) { if (it == 15) 4.0 else 0.0 }
+        meter.setFrequencyProfile(FrequencyProfile(bands = thirds))
+        await { meter.state.value.run { microphone?.frequency?.hasBands == true && (snapshot?.seconds ?: 0.0) > 3 } }
+        assertEquals(94.0, meter.state.value.snapshot!!.a.leq, 0.2)
+        meter.mark(Marker(2, "Inizia la musica"))
+        meter.mark(Marker(100_000, "Non ancora"))
+        await { meter.state.value.markers.isNotEmpty() }
+        assertTrue(meter.state.value.hourly!!.hours.any { it != null })
+        meter.stop()
+        await { !meter.state.value.running }
+        val saved = app.sessions.list().single().summary
+        assertEquals(listOf(Marker(2, "Inizia la musica")), saved.markers)
+        assertEquals("thirds", saved.info.frequencyCorrection)
+        assertEquals(thirds, app.settings.frequencyProfile("voice/builtin").bands)
+    }
+
+    @Test
+    fun `a clap gives a reverberation time`() {
+        val claps = ClapMicrophone(0.6)
+        ShadowAudioRecord.setSourceProvider { claps }
+        val meter = app.meter
+        meter.start()
+        await { meter.state.value.snapshot != null }
+        meter.startReverb()
+        await { meter.state.value.reverb == ReverbCapture.Phase.READY }
+        await { meter.reverbs.value.isNotEmpty() }
+        assertEquals(0.6, ReverbAnalysis.middle(ReverbAnalysis.average(meter.reverbs.value))!!, 0.1)
+        await { meter.state.value.reverb == null }
+        meter.removeLastReverb()
+        assertTrue(meter.reverbs.value.isEmpty())
+    }
+
+    @Test
+    fun `a planned measurement stops by itself and is saved`() {
+        app.meter.stopAfterSeconds = { 5 }
+        app.meter.start()
+        await { !app.meter.state.value.running }
+        assertFalse(app.meter.state.value.failed)
+        assertEquals(4.0, app.sessions.list().single().summary.seconds.toDouble(), 1.0)
+    }
+
+    @Test
+    fun `the generator plays, changes and stops`() {
+        val generator = app.generator
+        generator.start()
+        assertTrue(generator.playing.value)
+        generator.settings = generator.settings.copy(signal = Signal.TONE)
+        generator.stop()
+        assertFalse(generator.playing.value)
+        generator.start()
+        assertTrue(generator.playing.value)
+        generator.stop()
     }
 
     @Test
@@ -151,6 +215,24 @@ class MeterEngineTest {
                 data[offset + i] = (sqrt(2.0) * 2500 / 32768 * sin(2 * PI * position++ / 48)).toFloat()
             }
             Thread.sleep(10)
+            return size
+        }
+
+        override fun readInDirectBuffer(buffer: ByteBuffer, size: Int, blocking: Boolean) = 0
+    }
+
+    /** Quiet noise with a burst every eight seconds that dies away in [reverb] seconds. */
+    private class ClapMicrophone(private val reverb: Double) : ShadowAudioRecord.AudioRecordSource {
+        private val random = java.util.Random(4)
+        private var position = 0
+
+        override fun readInFloatArray(data: FloatArray, offset: Int, size: Int, blocking: Boolean): Int {
+            for (i in 0 until size) {
+                val t = position++ % (8 * 48000) / 48000.0
+                val decay = 0.1 * 10.0.pow(-3 * t / reverb) + 1e-5
+                data[offset + i] = (random.nextGaussian() * decay).toFloat()
+            }
+            Thread.sleep(5)
             return size
         }
 

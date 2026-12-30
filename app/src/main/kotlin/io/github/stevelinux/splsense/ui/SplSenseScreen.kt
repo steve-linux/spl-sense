@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -32,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.sp
 import androidx.activity.compose.LocalActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -43,6 +45,7 @@ import io.github.stevelinux.splsense.R
 private enum class Tab(@param:StringRes val label: Int, @param:DrawableRes val icon: Int) {
     MEASURE(R.string.tab_measure, R.drawable.ic_meter),
     SPECTRUM(R.string.tab_spectrum, R.drawable.ic_spectrum),
+    TOOLS(R.string.tab_tools, R.drawable.ic_tools),
     HISTORY(R.string.tab_history, R.drawable.ic_history),
     CALIBRATION(R.string.tab_calibration, R.drawable.ic_calibrate),
 }
@@ -60,8 +63,11 @@ fun SplSenseScreen(app: SplSenseApp) {
     val toggle = rememberToggle(app, state.running)
 
     val view = LocalView.current
-    DisposableEffect(state.running) {
-        view.keepScreenOn = state.running
+    val generating by app.generator.playing.collectAsStateWithLifecycle()
+    // A measurement of many hours should not keep the display lit.
+    val keepOn = generating || state.running && app.settings.autoStopHours < 8
+    DisposableEffect(keepOn) {
+        view.keepScreenOn = keepOn
         onDispose { view.keepScreenOn = false }
     }
 
@@ -82,7 +88,13 @@ fun SplSenseScreen(app: SplSenseApp) {
                         selected = tab == it,
                         onClick = { tab = it },
                         icon = { Icon(painterResource(it.icon), contentDescription = null) },
-                        label = { Text(stringResource(it.label), maxLines = 1) },
+                        label = {
+                            // Five labels have to share the width of a small phone.
+                            Text(
+                                stringResource(it.label), maxLines = 1, softWrap = false,
+                                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp),
+                            )
+                        },
                     )
                 }
             }
@@ -98,9 +110,12 @@ fun SplSenseScreen(app: SplSenseApp) {
                     onAlert = { alert = it; app.meter.setAlert(it) },
                     onToggle = toggle,
                     onCamera = { fullScreen = FullScreen.CAMERA },
+                    onMark = app.meter::mark,
+                    autoStopHours = app.settings.autoStopHours,
                 )
                 Tab.SPECTRUM -> SpectrumScreen(state, toggle)
-                Tab.HISTORY -> HistoryScreen(app.sessions, state.running)
+                Tab.TOOLS -> ToolsScreen(app, state, toggle)
+                Tab.HISTORY -> HistoryScreen(app.sessions, state.running, app.settings.dayScheme)
                 Tab.CALIBRATION -> CalibrationScreen(
                     state, weighting, app.meter, app.settings.inputKey, toggle,
                     onAuto = { fullScreen = FullScreen.AUTO_CALIBRATION },
