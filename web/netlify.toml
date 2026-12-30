@@ -1,4 +1,4 @@
-# Prova per iPhone, su un progetto Netlify diverso dal sito pubblico.
+# Facoltativo: per pubblicare la prova su un progetto Netlify diverso dal sito pubblico.
 [build]
   publish = "public"
 
