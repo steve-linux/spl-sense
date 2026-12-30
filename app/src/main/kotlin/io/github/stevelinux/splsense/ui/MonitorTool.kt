@@ -6,10 +6,12 @@ import android.provider.Settings as SystemSettings
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -47,13 +49,17 @@ fun MonitorTool(settings: Settings, state: MeterState, onToggle: () -> Unit) {
         Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.monitor_intro))
             Text(stringResource(R.string.monitor_stop_after), style = MaterialTheme.typography.bodyMedium)
-            Choice(STOP_HOURS, stop, {
-                when (it) {
-                    0 -> stringResource(R.string.monitor_never)
-                    168 -> stringResource(R.string.monitor_week)
-                    else -> "$it h"
+            // Chips move to a second line instead of cutting their text.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                STOP_HOURS.forEach {
+                    val label = when (it) {
+                        0 -> stringResource(R.string.monitor_never)
+                        168 -> stringResource(R.string.monitor_week)
+                        else -> "$it h"
+                    }
+                    FilterChip(it == stop, { stop = it; settings.autoStopHours = it }, { Text(label) })
                 }
-            }, { stop = it; settings.autoStopHours = it }, Modifier.fillMaxWidth())
+            }
             StartStopButton(state.running, onToggle)
             state.snapshot?.takeIf { state.running }?.let {
                 Text(stringResource(R.string.monitor_elapsed, duration(it.seconds.toInt())))

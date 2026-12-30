@@ -61,8 +61,10 @@ import io.github.stevelinux.splsense.ui.SplSenseScreen
 import io.github.stevelinux.splsense.ui.SplSenseTheme
 import io.github.stevelinux.splsense.ui.HistoryScreen
 import io.github.stevelinux.splsense.ui.LevelDisplay
+import io.github.stevelinux.splsense.ui.LocationPanel
 import io.github.stevelinux.splsense.ui.MeasureScreen
 import io.github.stevelinux.splsense.ui.MonitorTool
+import io.github.stevelinux.splsense.ui.PeakHold
 import io.github.stevelinux.splsense.ui.PlanContent
 import io.github.stevelinux.splsense.ui.ReverbContent
 import io.github.stevelinux.splsense.ui.SpectrumScreen
@@ -71,6 +73,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.File
 import java.util.Random
@@ -102,6 +105,9 @@ class ScreenTest {
         compose.onNodeWithText("Giorno e notte").performClick()
         compose.onNodeWithText("24 h").performClick()
         assertEquals(24, app.settings.autoStopHours)
+        compose.onNodeWithText("Misura").performClick()
+        compose.onNodeWithText("Strumenti").performClick()
+        compose.onNodeWithText("Ferma da sola dopo").assertIsDisplayed()
         compose.onNodeWithText("Calibrazione").performClick()
         compose.onNodeWithText("Automatico (scelto da Android)").assertIsDisplayed()
     }
@@ -147,6 +153,45 @@ class ScreenTest {
         assertEquals(LevelDisplay.TABLE, display)
         app.settings.display = display
         assertEquals(LevelDisplay.TABLE, Settings(app).display)
+    }
+
+    @Test
+    fun peakHold() {
+        val all = measured(112.0)
+        val top = all.trace.maxOf { it.a.fast.current }
+        var held = HeldLevels.after(null, all.trace.first())
+        all.trace.forEach { held = HeldLevels.after(held, it) }
+        val state = all.copy(held = held)
+        assertEquals(top, PeakHold.FIXED.level(state, Weighting.A, Speed.FAST)!!, 0.0)
+        assertEquals(null, PeakHold.OFF.level(state, Weighting.A, Speed.FAST))
+        assertEquals(
+            state.trace.takeLast(30).maxOf { it.c.slow.current }, PeakHold.S3.level(state, Weighting.C, Speed.SLOW)!!, 0.0,
+        )
+        var hold by mutableStateOf(PeakHold.S3)
+        var display by mutableStateOf(LevelDisplay.ARC)
+        var cleared = 0
+        show {
+            MeasureScreen(
+                state, Weighting.A, Speed.FAST, display, AlertSettings(), {}, {}, {}, {}, {}, {},
+                peakHold = hold, onPeakHold = { hold = it }, onResetHold = { cleared++ },
+            )
+        }
+        compose.onNodeWithText("Tieni il massimo: 3 s").performClick()
+        compose.onNodeWithText("fisso").performClick()
+        assertEquals(PeakHold.FIXED, hold)
+        for (each in listOf(LevelDisplay.ARC, LevelDisplay.NEEDLE, LevelDisplay.LARGE, LevelDisplay.BARS)) {
+            display = each
+            compose.waitForIdle()
+            save("hold-$each")
+        }
+        compose.onNodeWithText("Azzera").performClick()
+        compose.waitForIdle()
+        assertEquals(1, cleared)
+        display = LevelDisplay.ARC
+        compose.onNodeWithTag("level", useUnmergedTree = true).performTouchInput { click() }
+        assertEquals(2, cleared)
+        app.settings.peakHold = hold
+        assertEquals(PeakHold.FIXED, Settings(app).peakHold)
     }
 
     @Test
@@ -266,6 +311,28 @@ class ScreenTest {
         app.settings.overlay = options
         assertEquals(options, Settings(app).overlay)
         save("overlay-options")
+    }
+
+    @Test
+    @Config(qualifiers = "+w360dp-h800dp", fontScale = 1.3f)
+    fun largeText() {
+        var state by mutableStateOf(MeterState(running = true, reverb = ReverbCapture.Phase.SETTLING, reverbRejected = true))
+        shadowOf(app).grantPermissions(android.Manifest.permission.ACCESS_FINE_LOCATION)
+        show {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(16.dp)) {
+                ReverbContent(state, emptyList(), {}, {}, {}, {}, {})
+                LocationPanel(true, state) {}
+                MonitorTool(app.settings, state) {}
+            }
+        }
+        save("large-reverb")
+        state = MeterState(running = true, placeSearch = PlaceSearch.OFF)
+        compose.onNodeWithText("Accendi la posizione").assertExists()
+        save("large-place")
+        state = state.copy(placeSearch = PlaceSearch.NOT_FOUND)
+        compose.onNodeWithText("Posizione non trovata", substring = true).assertExists()
+        compose.onNodeWithText("7 giorni").performScrollTo()
+        save("large-monitor")
     }
 
     @Test
@@ -491,6 +558,7 @@ class ScreenTest {
     }
 
     @Test
+    @Config(fontScale = 1.15f)
     fun comparison() {
         fun session(start: Long, offset: Double, bands: (Int) -> Double) {
             val writer = app.sessions.open(SessionInfo(start, "UNPROCESSED", "built-in", 130.0, true))

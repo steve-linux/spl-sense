@@ -300,4 +300,12 @@
     <string name="report_photos_title">Photos</string>
     <string name="report_photos_more">More photos kept in the history: %1$d</string>
     <string name="delete_photos">The photos in the gallery stay.</string>
+    <string name="reverb_rejected">The sound did not rise enough above the background, so it was not counted. Try again with a louder one.</string>
+    <string name="place_off">The location of the phone is turned off.</string>
+    <string name="place_turn_on">Turn on location</string>
+    <string name="place_not_found">Position not found in two minutes. To try again, preferably outdoors, turn the option off and on.</string>
+    <string name="hold_title">Hold the maximum</string>
+    <string name="hold_off">off</string>
+    <string name="hold_fixed">fixed</string>
+    <string name="hold_reset">Clear</string>
 </resources>

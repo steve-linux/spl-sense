@@ -1,5 +1,8 @@
 package io.github.stevelinux.splsense.ui
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -7,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.stevelinux.splsense.LocationFinder
 import io.github.stevelinux.splsense.MeterState
+import io.github.stevelinux.splsense.PlaceSearch
 import io.github.stevelinux.splsense.R
 import kotlin.math.roundToInt
 
@@ -39,12 +44,7 @@ fun LocationPanel(enabled: Boolean, state: MeterState, onChange: (Boolean) -> Un
                 if (it) request() else onChange(false)
             }
             if (refused) Text(stringResource(R.string.place_refused), color = MaterialTheme.colorScheme.error)
-            if (active && state.running) {
-                Text(
-                    state.place?.let { stringResource(R.string.place_found, it.accuracyMeters.roundToInt()) }
-                        ?: stringResource(R.string.place_searching),
-                )
-            }
+            if (active && state.running) PlaceStatus(state)
             Text(
                 stringResource(R.string.place_note),
                 style = MaterialTheme.typography.bodySmall,
@@ -62,4 +62,26 @@ internal fun rememberPlaceRequest(onResult: (Boolean) -> Unit): () -> Unit {
         onResult(result.values.any { it })
     }
     return { if (LocationFinder.isAllowed(context)) onResult(true) else launcher.launch(LocationFinder.PERMISSIONS) }
+}
+
+/** Tells how the search is going and what to do if it cannot succeed. */
+@Composable
+internal fun PlaceStatus(state: MeterState) {
+    val context = LocalContext.current
+    val place = state.place
+    when {
+        place != null -> Text(stringResource(R.string.place_found, place.accuracyMeters.roundToInt()))
+        state.placeSearch == PlaceSearch.OFF -> Column {
+            Text(stringResource(R.string.place_off), color = MaterialTheme.colorScheme.error)
+            TextButton({
+                try {
+                    context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                } catch (_: ActivityNotFoundException) {
+                    context.startActivity(Intent(Settings.ACTION_SETTINGS))
+                }
+            }) { Text(stringResource(R.string.place_turn_on)) }
+        }
+        state.placeSearch == PlaceSearch.NOT_FOUND -> Text(stringResource(R.string.place_not_found))
+        else -> Text(stringResource(R.string.place_searching))
+    }
 }

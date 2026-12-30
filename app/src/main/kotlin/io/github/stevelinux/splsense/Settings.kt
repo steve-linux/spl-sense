@@ -8,6 +8,7 @@ import io.github.stevelinux.splsense.core.Speed
 import io.github.stevelinux.splsense.core.SpectrumAnalyzer
 import io.github.stevelinux.splsense.core.Weighting
 import io.github.stevelinux.splsense.ui.LevelDisplay
+import io.github.stevelinux.splsense.ui.PeakHold
 import java.util.Locale
 
 data class AlertSettings(
@@ -31,6 +32,10 @@ class Settings(context: Context) {
     var display: LevelDisplay
         get() = LevelDisplay.entries.find { it.name == screen.getString("level_display", null) } ?: LevelDisplay.ARC
         set(value) = screen.edit { putString("level_display", value.name) }
+
+    var peakHold: PeakHold
+        get() = PeakHold.entries.find { it.name == screen.getString("peak_hold", null) } ?: PeakHold.S3
+        set(value) = screen.edit { putString("peak_hold", value.name) }
 
     var alert: AlertSettings
         get() {

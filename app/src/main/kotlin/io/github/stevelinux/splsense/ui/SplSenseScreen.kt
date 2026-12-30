@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
@@ -60,6 +61,7 @@ fun SplSenseScreen(app: SplSenseApp) {
     var weighting by remember { mutableStateOf(app.settings.weighting) }
     var speed by remember { mutableStateOf(app.settings.speed) }
     var display by remember { mutableStateOf(app.settings.display) }
+    var peakHold by remember { mutableStateOf(app.settings.peakHold) }
     var savePlace by remember { mutableStateOf(app.settings.savePlace) }
     var alert by remember { mutableStateOf(app.settings.alert) }
     var overlay by remember { mutableStateOf(app.settings.overlay) }
@@ -83,6 +85,7 @@ fun SplSenseScreen(app: SplSenseApp) {
         onDispose { view.keepScreenOn = false }
     }
 
+    val tabs = rememberSaveableStateHolder()
     var planId by rememberSaveable { mutableStateOf("") }
     val close = { fullScreen = null }
     when (fullScreen) {
@@ -119,7 +122,8 @@ fun SplSenseScreen(app: SplSenseApp) {
         },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
-            when (tab) {
+            // Every tab comes back as it was left.
+            tabs.SaveableStateProvider(tab) { when (tab) {
                 Tab.MEASURE -> MeasureScreen(
                     state, weighting, speed, display, alert,
                     onWeighting = { weighting = it; app.settings.weighting = it },
@@ -132,6 +136,14 @@ fun SplSenseScreen(app: SplSenseApp) {
                     autoStopHours = app.settings.autoStopHours,
                     savePlace = savePlace,
                     onSavePlace = changeSavePlace,
+                    peakHold = peakHold,
+                    onPeakHold = {
+                        // A fixed mark starts from now, not from an old maximum.
+                        if (it == PeakHold.FIXED) app.meter.resetHold()
+                        peakHold = it
+                        app.settings.peakHold = it
+                    },
+                    onResetHold = app.meter::resetHold,
                 )
                 Tab.SPECTRUM -> SpectrumScreen(state, toggle)
                 Tab.TOOLS -> ToolsScreen(app, state, toggle) {
@@ -143,7 +155,7 @@ fun SplSenseScreen(app: SplSenseApp) {
                     state, weighting, app.meter, app.settings.inputKey, toggle,
                     onAuto = { fullScreen = FullScreen.AUTO_CALIBRATION },
                 )
-            }
+            } }
         }
     }
 }

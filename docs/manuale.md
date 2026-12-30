@@ -39,6 +39,7 @@ Ogni voce porta alla sezione corrispondente, e a fine capitolo trovi il link per
    - [Ponderazione A, C e Z](#ponderazione-a-c-e-z)
    - [Fast e Slow](#fast-e-slow)
    - [Le sei visualizzazioni](#le-sei-visualizzazioni)
+   - [Tieni il massimo](#tieni-il-massimo)
    - [I valori della sessione](#i-valori-della-sessione)
    - [Messaggi di stato](#messaggi-di-stato)
    - [Note durante la misura](#note-durante-la-misura)
@@ -204,10 +205,21 @@ Le scegli dai pulsanti sotto il livello. Scorri la riga di lato per vederli tutt
 | | | |
 |---|---|---|
 | <img src="../site/img/arco.webp" width="230" alt="Arco con il valore al centro"><br>**Arco**: valore e posizione sulla scala | <img src="../site/img/ago.webp" width="230" alt="Strumento ad ago"><br>**Ago**: come uno strumento analogico | <img src="../site/img/grande.webp" width="230" alt="Cifre grandi su sfondo colorato"><br>**Grande**: si legge da lontano |
-| <img src="../site/img/barre.webp" width="230" alt="Tre barre con i livelli A, C e Z"><br>**Barre**: A, C e Z insieme. La linea segna il massimo degli ultimi 3 secondi | <img src="../site/img/andamento.webp" width="230" alt="Andamento dell'ultimo minuto a colonne"><br>**Andamento**: ultimo minuto, con il Leq tratteggiato | <img src="../site/img/tabella.webp" width="230" alt="Tabella dei valori per A, C e Z"><br>**Tabella**: Fast, Slow, Leq, massimi e minimi per A, C e Z |
+| <img src="../site/img/barre.webp" width="230" alt="Tre barre con i livelli A, C e Z"><br>**Barre**: A, C e Z insieme. La linea segna il massimo recente | <img src="../site/img/andamento.webp" width="230" alt="Andamento dell'ultimo minuto a colonne"><br>**Andamento**: ultimo minuto, con il Leq tratteggiato | <img src="../site/img/tabella.webp" width="230" alt="Tabella dei valori per A, C e Z"><br>**Tabella**: Fast, Slow, Leq, massimi e minimi per A, C e Z |
 
 Le scale vanno da 20 a 120 dB. I colori indicano il livello: verde sotto 70 dB, ambra da 70 a 85, rosso
 da 85 in su. Sono un riferimento visivo, non un limite di legge.
+
+### Tieni il massimo
+
+Un colpo dura un attimo e l'occhio non riesce a leggerlo. Un segno resta quindi sul livello più alto mostrato di
+recente: una tacca in **Arco** e **Barre**, una seconda lancetta rossa in **Ago**, un numero in **Grande**. Il
+valore esatto è scritto accanto al pulsante.
+
+Premi **Tieni il massimo** e scegli per quanto: **spento**, **1**, **3**, **5** o **10 secondi**, oppure **fisso**. Il
+segno fisso resta finché non premi **Azzera** o tocchi lo strumento.
+
+Segue la ponderazione e la velocità scelte. Non è il **Picco C**, che è istantaneo e di solito più alto.
 
 ### I valori della sessione
 
@@ -251,6 +263,7 @@ Le note sono numerate. Le ritrovi con lo stesso numero sul grafico dello storico
 L'opzione è spenta. Se accendi **Salva la posizione con la misura**, l'app chiede il permesso e, quando inizi una
 misura, cerca le coordinate per due minuti al massimo. Non usa Internet. All'aperto la posizione è precisa entro
 alcuni metri, al chiuso molto meno: per una sala usa la [piantina](#piantina).
+Se la posizione del telefono è spenta, l'app lo dice e la cerca appena la accendi.
 
 - Nello storico, **Mappa** apre il punto nell'app di mappe del telefono.
 - **Esporta i punti per Google Earth** crea un file `.kml` con tutte le misure che hanno una posizione, colorate in
@@ -764,6 +777,8 @@ lungo, più la stanza rimbomba. Non dipende dal livello assoluto, quindi va bene
 4. Non fare altri rumori finché compare il risultato.
 5. Ripeti in altri punti della stanza con **Aggiungi un'altra misura**: l'app calcola la media.
 
+Se il suono era troppo debole, anche per un rumore della stanza, l'app non lo conta e torna in ascolto.
+
 Il numero grande è la media delle ottave di 500 Hz e 1 kHz. Sotto trovi il tempo di ogni ottava da 125 Hz a
 8 kHz e la curva di decadimento dell'ultima misura.
 
@@ -850,16 +865,15 @@ verificata** con un fonometro reale.
 
 ### Funzioni ancora da provare
 
-I test automatici passano, ma con segnali e display simulati. Al momento della versione 0.6.0 non risultano
-ancora provati su telefoni reali:
+I test automatici passano, ma con segnali e display simulati. Le funzioni della 0.5 sono state provate anche su
+un telefono con Android 14. Al momento della versione 0.6.0 restano da provare su telefoni reali:
 
-- l'avviso di soglia, con notifica e vibrazione;
-- la taratura automatica con la fotocamera;
+- la lettura di un fonometro vero nella taratura automatica;
 - i microfoni USB;
-- il tempo di riverbero, il generatore, la piantina e la posizione;
+- il valore del tempo di riverbero e la posizione all'aperto;
+- la vibrazione dell'avviso, corretta nella 0.6.0;
 - le misure lunghe molte ore a schermo spento;
-- i riquadri scelti da te, le foto collegate alla misura e la foto automatica. Foto e video con il solo livello,
-  invece, sono già stati provati.
+- le novità della 0.6.0: riquadri scelti da te, foto collegate alla misura, foto automatica e **Tieni il massimo**.
 
 Se le provi, [segnala com'è andata](https://github.com/steve-linux/spl-sense/issues), indicando modello del
 telefono e versione di Android.

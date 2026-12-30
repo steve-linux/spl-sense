@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.stevelinux.splsense.core.AlertRule
 import io.github.stevelinux.splsense.core.Marker
 import io.github.stevelinux.splsense.core.Place
+import io.github.stevelinux.splsense.core.Speed
 import io.github.stevelinux.splsense.core.ReverbAnalysis
 import io.github.stevelinux.splsense.core.ReverbCapture
 import io.github.stevelinux.splsense.core.Signal
@@ -19,6 +20,7 @@ import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -196,6 +198,55 @@ class MeterEngineTest {
     }
 
     @Test
+    fun `the held maximum stays until it is cleared`() {
+        val microphone = ToneMicrophone()
+        ShadowAudioRecord.setSourceProvider { microphone }
+        val meter = app.meter
+        fun held() = meter.state.value.held?.get(Weighting.A, Speed.FAST) ?: 0.0
+        meter.start()
+        await { held() > 89 }
+        microphone.gain = 0.1
+        await { meter.state.value.snapshot!!.a.fast.current < 75 }
+        assertEquals(90.0, held(), 0.3)
+        meter.resetHold()
+        await { held() < 75 }
+    }
+
+    @Test
+    fun `a sound too weak to measure is not counted and listening goes on`() {
+        val claps = ClapMicrophone(0.6, background = 2.6e-3)
+        ShadowAudioRecord.setSourceProvider { claps }
+        val meter = app.meter
+        meter.start()
+        await { meter.state.value.snapshot != null }
+        meter.startReverb()
+        await { meter.state.value.reverbRejected }
+        assertTrue(meter.reverbs.value.isEmpty())
+        assertNotNull(meter.state.value.reverb)
+        meter.cancelReverb()
+        await { meter.state.value.run { reverb == null && !reverbRejected } }
+    }
+
+    @Test
+    fun `the search for the position tells when location is off`() {
+        shadowOf(app).grantPermissions(android.Manifest.permission.ACCESS_FINE_LOCATION)
+        val manager = app.getSystemService(android.location.LocationManager::class.java)
+        val seen = ArrayList<PlaceSearch>()
+        val places = ArrayList<Place>()
+        shadowOf(manager).setLocationEnabled(false)
+        val finder = LocationFinder(app, places::add, seen::add)
+        finder.start()
+        assertEquals(listOf(PlaceSearch.OFF), seen)
+        shadowOf(manager).setLocationEnabled(true)
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        finder.start()
+        assertEquals(PlaceSearch.SEARCHING, seen.last())
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(121))
+        assertEquals(PlaceSearch.NOT_FOUND, seen.last())
+        assertTrue(places.isEmpty())
+    }
+
+    @Test
     fun `a planned measurement stops by itself and is saved`() {
         app.meter.stopAfterSeconds = { 5 }
         app.meter.start()
@@ -241,10 +292,12 @@ class MeterEngineTest {
     /** 1 kHz at RMS 2500 of 32768, about ten times faster than real time. */
     private class ToneMicrophone : ShadowAudioRecord.AudioRecordSource {
         private var position = 0
+        @Volatile
+        var gain = 1.0
 
         override fun readInFloatArray(data: FloatArray, offset: Int, size: Int, blocking: Boolean): Int {
             for (i in 0 until size) {
-                data[offset + i] = (sqrt(2.0) * 2500 / 32768 * sin(2 * PI * position++ / 48)).toFloat()
+                data[offset + i] = (gain * sqrt(2.0) * 2500 / 32768 * sin(2 * PI * position++ / 48)).toFloat()
             }
             Thread.sleep(10)
             return size
@@ -254,14 +307,14 @@ class MeterEngineTest {
     }
 
     /** Quiet noise with a burst every eight seconds that dies away in [reverb] seconds. */
-    private class ClapMicrophone(private val reverb: Double) : ShadowAudioRecord.AudioRecordSource {
+    private class ClapMicrophone(private val reverb: Double, private val background: Double = 1e-5) : ShadowAudioRecord.AudioRecordSource {
         private val random = java.util.Random(4)
         private var position = 0
 
         override fun readInFloatArray(data: FloatArray, offset: Int, size: Int, blocking: Boolean): Int {
             for (i in 0 until size) {
                 val t = position++ % (8 * 48000) / 48000.0
-                val decay = 0.1 * 10.0.pow(-3 * t / reverb) + 1e-5
+                val decay = 0.1 * 10.0.pow(-3 * t / reverb) + background
                 data[offset + i] = (random.nextGaussian() * decay).toFloat()
             }
             Thread.sleep(5)

@@ -225,7 +225,7 @@
     <string name="compare_title">Confronto tra due misure</string>
     <string name="compare_before">Prima</string>
     <string name="compare_after">Dopo</string>
-    <string name="compare_change">Differenza</string>
+    <string name="compare_change">Diff.</string>
     <string name="compare_setup">Le due misure usano microfoni o calibrazioni diversi: la differenza può dipendere anche da questo.</string>
     <string name="compare_bands">Differenza in terzi d\'ottava (dB)</string>
     <string name="compare_bands_note">Verso il basso la seconda misura è più silenziosa in quella banda.</string>
@@ -301,4 +301,12 @@
     <string name="report_photos_title">Foto</string>
     <string name="report_photos_more">Altre foto rimaste nello storico: %1$d</string>
     <string name="delete_photos">Le foto nella galleria restano.</string>
+    <string name="reverb_rejected">Il suono non superava abbastanza il rumore di fondo, quindi non è stato contato. Riprova con un colpo più forte.</string>
+    <string name="place_off">La posizione del telefono è spenta.</string>
+    <string name="place_turn_on">Accendi la posizione</string>
+    <string name="place_not_found">Posizione non trovata in due minuti. Per riprovare, meglio all\'aperto, spegni e riaccendi l\'opzione.</string>
+    <string name="hold_title">Tieni il massimo</string>
+    <string name="hold_off">spento</string>
+    <string name="hold_fixed">fisso</string>
+    <string name="hold_reset">Azzera</string>
 </resources>

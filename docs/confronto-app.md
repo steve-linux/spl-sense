@@ -53,6 +53,7 @@ su App Store 5,99 $ al mese o 49,99 $ all'anno (ottobre 2026).
 
 - Riquadri a scelta su foto e video: grafico, spettro, soglia, testo e posizione
 - Foto collegate alla misura e foto automatica al superamento della soglia
+- Tenuta del massimo sullo strumento, con durata a scelta
 
 ## Non ancora incluse
 

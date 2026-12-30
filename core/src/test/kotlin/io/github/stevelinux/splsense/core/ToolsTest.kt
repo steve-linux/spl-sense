@@ -110,6 +110,8 @@ class ReverberationTest {
         assertEquals(0.8, noisy.bands[3].seconds!!, 0.08)
         val tooNoisy = measure(clap(0.8, -31.5))!!
         assertNull(tooNoisy.bands[3].seconds)
+        assertTrue(noisy.usable)
+        assertFalse(tooNoisy.usable)
         assertNull(ReverbAnalysis.middle(ReverbAnalysis.average(listOf(tooNoisy))))
     }
 

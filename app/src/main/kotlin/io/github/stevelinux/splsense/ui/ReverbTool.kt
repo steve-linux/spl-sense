@@ -79,6 +79,7 @@ fun ReverbContent(
                     StartStopButton(false, onToggle)
                 }
             } else {
+                if (state.reverbRejected) Text(stringResource(R.string.reverb_rejected), color = MaterialTheme.colorScheme.error)
                 Text(
                     stringResource(
                         when (state.reverb) {

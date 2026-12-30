@@ -37,6 +37,7 @@ Il PDF si rigenera dopo ogni modifica del manuale con `python3 docs/manuale/pdf.
 - Taratura automatica: la fotocamera legge il display di un fonometro professionale
 - Scelta del microfono (integrato, USB, cuffie con filo), ciascuno con la propria correzione
 - Correzione in frequenza, con il file del microfono esterno (`.txt`, `.cal`, `.frd`) o per ottave e terzi d'ottava
+- Segno sul livello massimo recente, con durata a scelta
 - Foto e video con livello, grafico, spettro, testo e soglia a scelta (i video sono senza audio)
 - Foto collegate alla misura, nello storico e nel PDF, anche scattate da sole oltre la soglia
 - Misura anche a schermo spento

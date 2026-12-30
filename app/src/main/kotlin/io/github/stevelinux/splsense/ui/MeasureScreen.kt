@@ -54,6 +54,9 @@ fun MeasureScreen(
     autoStopHours: Int = 0,
     savePlace: Boolean = false,
     onSavePlace: (Boolean) -> Unit = {},
+    peakHold: PeakHold = PeakHold.S3,
+    onPeakHold: (PeakHold) -> Unit = {},
+    onResetHold: () -> Unit = {},
 ) {
     val levels = state.snapshot?.get(weighting)
     Column(
@@ -61,8 +64,12 @@ fun MeasureScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        LevelDisplayView(display, state, weighting, speed)
+        LevelDisplayView(display, state, weighting, speed, peakHold, onResetHold)
         LevelDisplayPicker(display, onDisplay)
+        // The other two show the maxima anyway.
+        if (display != LevelDisplay.TREND && display != LevelDisplay.TABLE) {
+            PeakHoldPicker(peakHold, onPeakHold, peakHold.level(state, weighting, speed), "dB$weighting", onResetHold)
+        }
         Status(state)
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

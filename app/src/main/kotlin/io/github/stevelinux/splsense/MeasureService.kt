@@ -12,9 +12,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.media.AudioAttributes
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import androidx.core.app.NotificationCompat
@@ -40,7 +42,8 @@ class MeasureService : Service() {
             .apply { setReferenceCounted(false) }
     }
     private val locationFinder by lazy {
-        LocationFinder(this) { if ((application as SplSenseApp).settings.savePlace) meter.setPlace(it) }
+        val settings = (application as SplSenseApp).settings
+        LocationFinder(this, { if (settings.savePlace) meter.setPlace(it) }, { if (settings.savePlace) meter.setPlaceSearch(it) })
     }
     private val meter get() = (application as SplSenseApp).meter
 
@@ -83,6 +86,8 @@ class MeasureService : Service() {
         wakeLock.release()
         locationFinder.stop()
         scope.cancel()
+        // The session keeps the count; the notice would look like a measurement still running.
+        getSystemService(NotificationManager::class.java).cancel(ALERT_NOTIFICATION_ID)
         super.onDestroy()
     }
 
@@ -91,7 +96,14 @@ class MeasureService : Service() {
         val settings = (application as SplSenseApp).settings.alert
         if (settings.vibrate) {
             val vibrator = getSystemService(Vibrator::class.java)
-            vibrator?.vibrate(VibrationEffect.createOneShot(300, VibrationEffect.DEFAULT_AMPLITUDE))
+            val effect = VibrationEffect.createOneShot(300, VibrationEffect.DEFAULT_AMPLITUDE)
+            // Without a purpose it counts as touch feedback, which many people turn off.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                vibrator?.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
+            } else {
+                @Suppress("DEPRECATION")
+                vibrator?.vibrate(effect, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
+            }
         }
         val process = ActivityManager.RunningAppProcessInfo().also(ActivityManager::getMyMemoryState)
         val onScreen = process.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND

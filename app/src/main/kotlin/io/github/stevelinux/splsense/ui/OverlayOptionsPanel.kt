@@ -99,12 +99,7 @@ fun OverlayOptionsPanel(
             if (it) requestPlace() else onOptions(options.copy(place = false))
         }
         if (refused) Text(stringResource(R.string.place_refused), color = MaterialTheme.colorScheme.error)
-        if (place && state.running) {
-            Text(
-                state.place?.let { stringResource(R.string.place_found, it.accuracyMeters.roundToInt()) }
-                    ?: stringResource(R.string.place_searching),
-            )
-        }
+        if (place && state.running) PlaceStatus(state)
         Small(R.string.overlay_place_note)
         SwitchRow(stringResource(R.string.auto_photo), automatic && alert.enabled) {
             if (it && !alert.enabled) onAlert(alert.copy(enabled = true))
