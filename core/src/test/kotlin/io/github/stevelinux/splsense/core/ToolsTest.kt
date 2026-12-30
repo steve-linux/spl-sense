@@ -211,3 +211,22 @@ class ThirdOctaveCorrectionTest {
         FrequencyCorrection.convert(thirds, toThirds = false).forEachIndexed { i, db -> assertEquals(octaves[i], db, 0.3) }
     }
 }
+
+class PlacesTest {
+    @Test
+    fun `map file is well formed and puts longitude first`() {
+        val text = Kml.document("SPL <Sense>", listOf(Kml.Point("64 dBA", "Rossi & Bianchi", Place(45.464211, 9.191383, 8.0), LevelStep.of(64.0))))
+        val document = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(text.byteInputStream())
+        assertEquals("9.191383,45.464211", document.getElementsByTagName("coordinates").item(0).textContent)
+        assertEquals("Rossi & Bianchi", document.getElementsByTagName("description").item(0).textContent)
+        assertEquals("#LOW", document.getElementsByTagName("styleUrl").item(0).textContent)
+    }
+
+    @Test
+    fun `coverage compares with the median`() {
+        assertEquals(91.0, Coverage.median(listOf(94.0, 90.0, 92.0, 84.0)), 1e-9)
+        assertEquals(LevelStep.LOW, Coverage.step(94.0, 91.0))
+        assertEquals(LevelStep.HIGH, Coverage.step(84.0, 91.0))
+        assertEquals(LevelStep.MEDIUM, LevelStep.of(70.0))
+    }
+}

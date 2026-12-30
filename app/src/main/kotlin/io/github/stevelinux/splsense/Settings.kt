@@ -61,6 +61,10 @@ class Settings(context: Context) {
         get() = screen.getInt("auto_stop", 0)
         set(value) = screen.edit { putInt("auto_stop", value) }
 
+    var savePlace: Boolean
+        get() = screen.getBoolean("save_place", false)
+        set(value) = screen.edit { putBoolean("save_place", value) }
+
     /** Input chosen by the user, or null to follow the system. */
     var inputKey: String?
         get() = screen.getString("input", null)

@@ -1,6 +1,6 @@
 # Manuale d'uso di SPL Sense
 
-Versione dell'app: **0.4.1** · Android 8 o successivo
+Versione dell'app: **0.5.0** · Android 8 o successivo
 
 **[Scarica il manuale in PDF](https://github.com/steve-linux/spl-sense/raw/main/docs/SPL-Sense-manuale.pdf)**
 
@@ -22,15 +22,17 @@ Ogni voce porta alla sezione corrispondente, e a fine capitolo trovi il link per
 [Ricevere un avviso](#4-avviso-di-soglia) ·
 [Trovare un fischio o un ronzio](#trovare-un-fischio-o-un-ronzio) ·
 [Creare un PDF](#rapporto-pdf) ·
-[Risolvere un problema](#11-problemi-e-soluzioni) ·
-[Capire una sigla](#12-glossario)
+[Misurare il riverbero](#tempo-di-riverbero) ·
+[Misurare per 24 ore](#giorno-e-notte) ·
+[Risolvere un problema](#12-problemi-e-soluzioni) ·
+[Capire una sigla](#13-glossario)
 
 1. [Installazione e permessi](#1-installazione-e-permessi)
    - [Installare l'app](#installare-lapp)
    - [Aggiornare l'app](#aggiornare-lapp)
    - [Permessi richiesti](#permessi-richiesti)
 2. [La prima misura](#2-la-prima-misura)
-   - [Le quattro schede](#le-quattro-schede)
+   - [Le cinque schede](#le-cinque-schede)
    - [Misurare in cinque passi](#misurare-in-cinque-passi)
    - [Posizionare il telefono](#posizionare-il-telefono)
 3. [Scheda Misura](#3-scheda-misura)
@@ -39,6 +41,8 @@ Ogni voce porta alla sezione corrispondente, e a fine capitolo trovi il link per
    - [Le sei visualizzazioni](#le-sei-visualizzazioni)
    - [I valori della sessione](#i-valori-della-sessione)
    - [Messaggi di stato](#messaggi-di-stato)
+   - [Note durante la misura](#note-durante-la-misura)
+   - [Salvare la posizione](#salvare-la-posizione)
    - [Misurare a schermo spento](#misurare-a-schermo-spento)
    - [Dose ed esposizione](#dose-ed-esposizione)
 4. [Avviso di soglia](#4-avviso-di-soglia)
@@ -64,17 +68,23 @@ Ogni voce porta alla sezione corrispondente, e a fine capitolo trovi il link per
 8. [Microfoni esterni e risposta in frequenza](#8-microfoni-esterni-e-risposta-in-frequenza)
    - [Scegliere il microfono](#scegliere-il-microfono)
    - [Caricare il file del microfono](#caricare-il-file-del-microfono)
-   - [Correggere per bande d'ottava](#correggere-per-bande-dottava)
+   - [Correggere per bande](#correggere-per-bande)
 9. [Storico, PDF e CSV](#9-storico-pdf-e-csv)
    - [Le sessioni salvate](#le-sessioni-salvate)
    - [Rapporto PDF](#rapporto-pdf)
+   - [Confrontare due misure](#confrontare-due-misure)
    - [Esportare in CSV](#esportare-in-csv)
-10. [Precisione, limiti e privacy](#10-precisione-limiti-e-privacy)
+10. [Strumenti](#10-strumenti)
+    - [Tempo di riverbero](#tempo-di-riverbero)
+    - [Generatore di segnali](#generatore-di-segnali)
+    - [Piantina](#piantina)
+    - [Giorno e notte](#giorno-e-notte)
+11. [Precisione, limiti e privacy](#11-precisione-limiti-e-privacy)
     - [Quanto fidarsi dei valori](#quanto-fidarsi-dei-valori)
     - [Funzioni ancora da provare](#funzioni-ancora-da-provare)
     - [Dati e privacy](#dati-e-privacy)
-11. [Problemi e soluzioni](#11-problemi-e-soluzioni)
-12. [Glossario](#12-glossario)
+12. [Problemi e soluzioni](#12-problemi-e-soluzioni)
+13. [Glossario](#13-glossario)
 
 ---
 
@@ -108,6 +118,7 @@ storico e calibrazione**: prima [esporta le sessioni](#9-storico-pdf-e-csv) e an
 | Microfono | Al primo **Avvia** | Misurare. Senza, l'app non funziona |
 | Notifiche (da Android 13) | Al primo **Avvia** | Mostrare la misura in corso e l'avviso di soglia a schermo spento |
 | Fotocamera | Aprendo foto e video o la taratura automatica | Solo per queste funzioni |
+| Posizione | Accendendo **Salva la posizione con la misura** | Facoltativa: aggiunge le coordinate alla misura |
 | Archiviazione (fino ad Android 9) | Aprendo foto e video | Salvare nella galleria |
 
 Se hai negato microfono o fotocamera per errore, segui il messaggio dell'app: **Apri le impostazioni** porta
@@ -119,18 +130,19 @@ alla pagina di Android dove consentirli. Le notifiche si attivano solo dalle imp
 
 ## 2. La prima misura
 
-### Le quattro schede
+### Le cinque schede
 
-In basso trovi le quattro parti dell'app:
+In basso trovi le cinque parti dell'app:
 
 | Scheda | Cosa contiene |
 |---|---|
-| **Misura** | Livello in tempo reale, valori della sessione, avviso di soglia, dose |
+| **Misura** | Livello in tempo reale, valori della sessione, note, avviso di soglia, posizione, dose |
 | **Spettro** | Frequenze che compongono il suono |
-| **Storico** | Sessioni salvate, PDF e CSV |
+| **Strumenti** | Riverbero, generatore di segnali, piantina, livelli di giorno e di notte |
+| **Storico** | Sessioni salvate, confronto, PDF e CSV |
 | **Calibrazione** | Scelta e correzione del microfono |
 
-<img src="manuale/misura.webp" width="300" alt="Scheda Misura prima di iniziare: arco vuoto, scelta della visualizzazione, ponderazione, Fast e Slow, pulsante Avvia e barra delle quattro schede">
+<img src="manuale/misura.webp" width="300" alt="Scheda Misura prima di iniziare: arco vuoto, scelta della visualizzazione, ponderazione, Fast e Slow, pulsante Avvia e barra delle cinque schede">
 
 ### Misurare in cinque passi
 
@@ -224,14 +236,35 @@ Compaiono sotto i pulsanti delle visualizzazioni.
 | **Oltre la soglia di … dBA** | È attivo l'[avviso di soglia](#4-avviso-di-soglia) |
 | **Impossibile aprire il microfono** | Forse lo sta usando un'altra app: chiudila e riprova |
 
+### Note durante la misura
+
+Nel riquadro **Note** premi **Aggiungi una nota adesso** quando succede qualcosa, per esempio "passa un camion".
+Vale il momento in cui premi il pulsante, non quello in cui finisci di scrivere. Il testo è facoltativo.
+
+Le note sono numerate. Le ritrovi con lo stesso numero sul grafico dello storico, nel PDF e nel CSV.
+
+### Salvare la posizione
+
+L'opzione è spenta. Se accendi **Salva la posizione con la misura**, l'app chiede il permesso e, quando inizi una
+misura, cerca le coordinate per due minuti al massimo. Non usa Internet. All'aperto la posizione è precisa entro
+alcuni metri, al chiuso molto meno: per una sala usa la [piantina](#piantina).
+
+- Nello storico, **Mappa** apre il punto nell'app di mappe del telefono.
+- **Esporta i punti per Google Earth** crea un file `.kml` con tutte le misure che hanno una posizione, colorate in
+  base al livello: verde sotto 70 dBA, ambra da 70 a 85, rosso oltre.
+
+> [!IMPORTANT]
+> Le coordinate compaiono anche nel CSV e nel PDF. Prima di condividerli, controlla di voler far sapere dove hai
+> misurato.
+
 ### Misurare a schermo spento
 
 Con l'app aperta e una misura in corso, lo schermo resta acceso. Puoi spegnerlo con il tasto laterale o
 passare a un'altra app: la misura continua e una notifica lo indica. Dalla notifica puoi premere **Ferma**
 per concludere e salvare.
 
-Per misure lunghe collega il caricatore. Se la misura si interrompe da sola, vedi
-[Problemi e soluzioni](#11-problemi-e-soluzioni).
+Per misure di molte ore vedi [Giorno e notte](#giorno-e-notte). Se la misura si interrompe da sola, vedi
+[Problemi e soluzioni](#12-problemi-e-soluzioni).
 
 ### Dose ed esposizione
 
@@ -551,17 +584,18 @@ altre righe vengono ignorate:
 L'app usa solo le differenze rispetto a 1 kHz. La sensibilità indicata nel file viene ignorata: per questo il
 livello va calibrato comunque. Per tornare indietro premi **Rimuovi file**.
 
-### Correggere per bande d'ottava
+### Correggere per bande
 
-Se non hai un file, puoi correggere otto bande, da 63 Hz a 8 kHz. Serve un fonometro che mostri i livelli
-per bande d'ottava **senza ponderazione**.
+Se non hai un file, puoi correggere otto **ottave**, da 63 Hz a 8 kHz, oppure 28 **terzi d'ottava**, da 31,5 Hz a
+16 kHz. I terzi sono più precisi ma richiedono più tempo. Serve un fonometro che mostri i livelli delle stesse
+bande **senza ponderazione**. Passando da una scelta all'altra la correzione viene convertita.
 
 <img src="manuale/bande.webp" width="300" alt="Correzione per bande d'ottava con un cursore per ogni banda da 63 Hz a 8 kHz">
 
 1. Calibra prima il livello.
 2. Riproduci un rumore rosa costante, poi ferma e riavvia la misura. I livelli mostrati sono la media dall'inizio
    della sessione, quindi conviene che contenga solo il rumore rosa.
-3. In **Risposta in frequenza** premi **Correggi per bande d'ottava**.
+3. In **Risposta in frequenza** premi **Correggi per bande** e scegli **Ottave** o **Terzi d'ottava**.
 4. Sposta ogni cursore finché **Livello** coincide con il valore del fonometro. Ogni banda va da −15 a +15 dB.
 5. Premi **Applica**. Parte una nuova sessione.
 
@@ -576,7 +610,7 @@ una correzione massima di 30 dB.
 
 ### Le sessioni salvate
 
-<img src="manuale/storico.webp" width="300" alt="Una sessione nello storico con data, durata, LAeq, LAFmax, LCpeak, grafico e pulsanti Rapporto PDF, Esporta CSV ed Elimina">
+<img src="manuale/storico.webp" width="300" alt="Una sessione nello storico con data, durata, LAeq, LAFmax, LCpeak, grafico con due note numerate e pulsanti Mappa, Rapporto PDF, Esporta CSV ed Elimina">
 
 Ogni misura fermata compare in **Storico**, con la più recente in alto. Trovi data, durata, se era calibrata,
 un grafico e tre valori:
@@ -601,14 +635,32 @@ mancano solo lo spettro medio e i conteggi dell'avviso.
 
 <img src="../site/img/rapporto.webp" width="420" alt="Esempio di rapporto PDF con dati della misura, livelli, grafico nel tempo e terzi d'ottava">
 
-Il rapporto è una pagina A4 con inizio, durata, microfono, stato della calibrazione, livelli, percentili, dosi,
+Il rapporto è un foglio A4 con inizio, durata, microfono, stato della calibrazione, livelli, percentili, dosi,
 grafico nel tempo e livelli medi in terzi d'ottava. Se erano attivi, riporta anche la correzione in frequenza e
 l'avviso di soglia.
+
+Trovi anche le note, la posizione se l'hai salvata e, per le misure di almeno tre ore, i livelli di
+[giorno, sera e notte](#giorno-e-notte). Se le note sono molte, continuano nelle pagine successive.
 
 Nel PDF L10, L50 e L90 sono calcolati dai valori medi di ogni secondo. Possono quindi differire un po' da
 quelli visti in **Misura**, calcolati dieci volte al secondo.
 
 L'app non conserva i rapporti: se te ne serve uno, salvalo o crealo di nuovo dallo storico.
+
+### Confrontare due misure
+
+<img src="manuale/confronto.webp" width="300" alt="Confronto tra due misure: tabella con prima, dopo e differenza, i due grafici sovrapposti e la differenza in terzi d'ottava">
+
+Serve per vedere l'effetto di un cambiamento, per esempio prima e dopo aver montato dei pannelli.
+
+1. In una sessione dello storico premi **Confronta**.
+2. Nell'altra premi **Confronta con questa**.
+
+La misura più vecchia è **Prima**, la più recente è **Dopo**. Vedi i livelli con la differenza, i due andamenti
+sovrapposti e la differenza banda per banda. Un valore negativo indica che la seconda misura è più silenziosa.
+
+Per un confronto corretto usa lo stesso telefono, la stessa calibrazione, la stessa posizione e una durata simile.
+Se microfono o calibrazione sono diversi, l'app lo segnala.
 
 ### Esportare in CSV
 
@@ -621,7 +673,9 @@ second,LAeq_1s,LAFmax,LCpeak
 1,53.0,55.6,70.2
 ```
 
-In fondo, altre righe con `#` riportano lo spettro medio e, se era acceso, l'avviso di soglia.
+In fondo, altre righe con `#` riportano lo spettro medio e, se era acceso, l'avviso di soglia. Le note
+(`# marker=secondo;testo`) e la posizione (`# place=latitudine;longitudine;precisione in metri`) stanno tra le righe
+dei dati, nel punto in cui sono state salvate.
 
 | Colonna | Significato |
 |---|---|
@@ -638,7 +692,90 @@ numeri possono risultare sbagliati.
 
 ---
 
-## 10. Precisione, limiti e privacy
+## 10. Strumenti
+
+In alto scegli tra **Riverbero**, **Generatore**, **Piantina** e **Giorno e notte**.
+
+### Tempo di riverbero
+
+<img src="manuale/riverbero.webp" width="300" alt="Risultato del riverbero: 0,79 secondi e il tempo per ogni ottava da 125 Hz a 8 kHz">
+
+Il tempo di riverbero (RT60) dice in quanti secondi il suono cala di 60 dB dopo che la sorgente si ferma. Più è
+lungo, più la stanza rimbomba. Non dipende dal livello assoluto, quindi va bene anche senza calibrazione.
+
+1. Premi **Avvia**, poi **Misura il riverbero**.
+2. Resta in silenzio mentre l'app misura il rumore di fondo, per circa due secondi.
+3. Quando leggi **Ora**, fai scoppiare un palloncino o batti le mani con forza, a qualche metro dal telefono.
+4. Non fare altri rumori finché compare il risultato.
+5. Ripeti in altri punti della stanza con **Aggiungi un'altra misura**: l'app calcola la media.
+
+Il numero grande è la media delle ottave di 500 Hz e 1 kHz. Sotto trovi il tempo di ogni ottava da 125 Hz a
+8 kHz e la curva di decadimento dell'ultima misura.
+
+Un trattino indica che il suono non superava abbastanza il rumore di fondo in quella banda: servono almeno
+35 dB. Un palloncino funziona meglio delle mani, soprattutto alle frequenze basse, che restano le meno precise.
+
+Il calcolo usa la risposta all'impulso integrata, su un calo di 30 dB (T30) o di 20 dB (T20), come nella norma
+ISO 3382. I risultati restano finché l'app è aperta: usa **Condividi** per conservarli.
+
+### Generatore di segnali
+
+<img src="manuale/generatore.webp" width="300" alt="Generatore di segnali con tono a 1000 Hz, livello, scelta del canale e pulsante Riproduci">
+
+| Segnale | A cosa serve |
+|---|---|
+| **Rumore rosa** | Calibrare e regolare un impianto: ha la stessa energia in ogni ottava |
+| **Rumore bianco** | Provare gli acuti: ha la stessa energia a ogni frequenza |
+| **Tono** | Cercare risonanze e vibrazioni, da 20 Hz a 20 kHz |
+| **Sweep** | Sentire tutta la gamma, da 20 Hz a 20 kHz in 10 secondi |
+
+Collega una cassa con il cavo, USB o Bluetooth: l'altoparlante del telefono non riproduce i bassi. Puoi usare il
+canale sinistro, il destro o entrambi. Se è in corso una misura, vedi anche il livello letto dal microfono.
+
+> [!WARNING]
+> Parti sempre a volume basso. Un segnale forte può danneggiare l'udito e gli altoparlanti.
+
+Il suono si ferma se esci dall'app, spegni lo schermo, stacchi il cavo o un'altra app riproduce audio.
+
+### Piantina
+
+<img src="manuale/piantina.webp" width="300" alt="Piantina di una sala con sei punti colorati e la differenza in decibel dalla mediana">
+
+Mostra come cambia il livello in una sala o in un locale.
+
+1. Premi **Nuova piantina**, scrivi un nome e scegli un'immagine: una pianta, un disegno o una foto.
+2. Avvia la misura e fai partire un suono costante, per esempio rumore rosa da un altro dispositivo.
+3. Tocca la piantina nel punto in cui ti trovi. Con due dita la ingrandisci.
+4. Scegli 5, 10 o 30 secondi e premi **Misura qui**.
+5. Spostati e ripeti.
+
+**Livello** colora i punti in base ai dBA. **Uniformità** mostra la differenza dalla mediana: verde entro 3 dB,
+ambra entro 6, rosso oltre. Tocca un punto per vedere i dettagli, aggiungere una nota o eliminarlo.
+**Condividi** crea un'immagine con piantina, punti e legenda.
+
+### Giorno e notte
+
+<img src="manuale/monitoraggio.webp" width="300" alt="Lden, livelli di giorno, sera e notte e grafico dei livelli ora per ora">
+
+Serve per misure lunghe, per esempio il rumore del traffico o dei vicini.
+
+1. Scegli dopo quanto la misura si ferma da sola: 1, 8 o 24 ore, 7 giorni o mai. La scelta resta attiva anche per
+   le misure successive e **Misura** te la ricorda.
+2. Scegli gli orari: **Italia** (giorno dalle 6, sera dalle 20, notte dalle 22) o **Europa** (7, 19 e 23).
+3. Collega il caricabatterie e togli a SPL Sense le limitazioni della batteria.
+4. Premi **Avvia** e spegni lo schermo.
+
+**Lden** riassume l'intera giornata: aggiunge 5 dB ai livelli della sera e 10 dB a quelli della notte, quando il
+rumore disturba di più. Compare quando ogni periodo è stato misurato almeno in parte ed è completo dopo 24 ore.
+
+Il Lden previsto dalla legge è una media annuale, misurata all'esterno con strumenti certificati: quello dell'app
+vale solo per le ore misurate.
+
+[↑ Torna all'indice](#indice)
+
+---
+
+## 11. Precisione, limiti e privacy
 
 ### Quanto fidarsi dei valori
 
@@ -658,12 +795,14 @@ verificata** con un fonometro reale.
 
 ### Funzioni ancora da provare
 
-I test automatici passano, ma con segnali e display simulati. Al momento della versione 0.4.1 non risultano
+I test automatici passano, ma con segnali e display simulati. Al momento della versione 0.5.0 non risultano
 ancora provati su telefoni reali:
 
 - l'avviso di soglia, con notifica e vibrazione;
 - la taratura automatica con la fotocamera;
-- i microfoni USB.
+- i microfoni USB;
+- il tempo di riverbero, il generatore, la piantina e la posizione;
+- le misure lunghe molte ore a schermo spento.
 
 Se le provi, [segnala com'è andata](https://github.com/steve-linux/spl-sense/issues), indicando modello del
 telefono e versione di Android.
@@ -672,16 +811,17 @@ telefono e versione di Android.
 
 - L'audio viene analizzato sul telefono, non viene registrato né inviato.
 - L'app non chiede l'accesso a Internet e non usa account o pubblicità.
-- Storico e calibrazione restano nella memoria privata dell'app. PDF, CSV, foto e video escono dal telefono solo
+- La posizione viene salvata solo se accendi l'opzione, e si può spegnere in ogni momento.
+- Storico, piantine e calibrazione restano nella memoria privata dell'app. PDF, CSV, foto e video escono dal telefono solo
   se li condividi tu o se un'altra app, come quella della galleria, li sincronizza.
-- Se il backup di Android è attivo, può includere lo storico. La calibrazione è esclusa, perché vale solo per
+- Se il backup di Android è attivo, può includere lo storico, comprese le posizioni salvate, e le piantine. La calibrazione è esclusa, perché vale solo per
   quel telefono.
 
 [↑ Torna all'indice](#indice)
 
 ---
 
-## 11. Problemi e soluzioni
+## 12. Problemi e soluzioni
 
 | Problema | Cosa provare |
 |---|---|
@@ -696,6 +836,9 @@ telefono e versione di Android.
 | In **Calibrazione** mancano i comandi | Avvia una misura |
 | La sessione in corso è sparita | Hai applicato una correzione: la sessione aperta viene scartata |
 | **Questo file non contiene colonne di frequenza e livello** | Controlla il [formato del file](#caricare-il-file-del-microfono) |
+| La misura si ferma da sola a un'ora precisa | In **Strumenti**, **Giorno e notte**, imposta **Mai** |
+| Il riverbero non parte dopo il battito | Il suono deve superare di 30 dB il rumore di fondo: usa un palloncino o aspetta silenzio |
+| La posizione non si trova | Accendi la posizione di Android e misura all'aperto |
 | Il display del fonometro non viene letto | Evita i riflessi, inquadra solo le cifre grandi, prova **2×** oppure [scrivi il livello](#scrivendo-il-livello) |
 | Non trovo **Registra video** | Il telefono non gestisce foto e video insieme: usa le foto |
 | Il video non ha audio | È voluto, per non disturbare la misura |
@@ -709,7 +852,7 @@ non inserire dati personali.
 
 ---
 
-## 12. Glossario
+## 13. Glossario
 
 | Termine | Significato |
 |---|---|
@@ -726,8 +869,10 @@ non inserire dati personali.
 | **LAFmax** | Massimo in ponderazione A con velocità Fast |
 | **LCpeak** | Picco istantaneo in ponderazione C |
 | **Leq** | Livello costante che avrebbe la stessa energia del rumore variabile misurato |
+| **Lden** | Livello di un'intera giornata, con 5 dB in più la sera e 10 dB in più la notte |
 | **LEX,8h** | Esposizione al rumore riportata a una giornata di 8 ore |
 | **Ponderazione** | Filtro che dà un peso diverso alle frequenze |
+| **RT60** | Tempo di riverbero: secondi necessari perché il suono cali di 60 dB |
 | **Rumore rosa** | Fruscio con la stessa energia in ogni ottava, usato per confrontare gli strumenti |
 | **Sessione** | Misura compresa tra **Avvia** e **Ferma e salva** |
 | **SPL** | Sound Pressure Level, livello di pressione sonora |

@@ -236,4 +236,44 @@
         <item quantity="many">media di %d misure</item>
         <item quantity="other">media di %d misure</item>
     </plurals>
+    <string name="tool_plan">Piantina</string>
+    <string name="place_title">Posizione</string>
+    <string name="place_enable">Salva la posizione con la misura</string>
+    <string name="place_refused">Senza il permesso la posizione non si può salvare. Si concede nelle impostazioni di Android.</string>
+    <string name="place_searching">Cerco la posizione. All\'aperto è più precisa.</string>
+    <string name="place_found">Posizione trovata, precisa entro %1$d m</string>
+    <string name="place_note">Le coordinate restano nella misura, senza usare Internet, e compaiono anche nel CSV e nel PDF che condividi. La ricerca dura al massimo due minuti.</string>
+    <string name="place_open">Mappa</string>
+    <string name="place_export">Esporta i punti per Google Earth</string>
+    <string name="place_no_map">Nessuna app di mappe installata.</string>
+    <string name="export_error">Esportazione non riuscita. Riprova.</string>
+    <string name="plan_title">Piantina</string>
+    <string name="plan_intro">Carica l\'immagine di una sala o di un locale, tocca dove ti trovi e misura. Ottieni una mappa dei livelli, utile per capire se il suono arriva uguale dappertutto.</string>
+    <string name="plan_new">Nuova piantina</string>
+    <string name="plan_name">Nome, per esempio \"Sala grande\"</string>
+    <string name="plan_choose">Scegli l\'immagine</string>
+    <string name="plan_unreadable">Impossibile leggere questa immagine.</string>
+    <string name="plan_saved">Piantine salvate</string>
+    <string name="plan_delete">Eliminare \"%1$s\"?</string>
+    <string name="plan_start">Avvia una misura per aggiungere punti alla piantina.</string>
+    <string name="plan_tap">Tocca la piantina dove ti trovi. Con due dita la ingrandisci.</string>
+    <string name="plan_measure_here">Misura qui</string>
+    <string name="plan_measuring">Misuro: non muovere il telefono e resta in silenzio</string>
+    <string name="plan_live">Adesso %1$s dBA</string>
+    <string name="plan_evenness">Uniformità</string>
+    <string name="plan_summary">Punti: %1$d, da %2$s a %3$s dBA, mediana %4$s</string>
+    <string name="plan_level_low">sotto 70 dBA</string>
+    <string name="plan_level_medium">da 70 a 85 dBA</string>
+    <string name="plan_level_high">oltre 85 dBA</string>
+    <string name="plan_even_low">entro 3 dB dalla mediana</string>
+    <string name="plan_even_medium">entro 6 dB</string>
+    <string name="plan_even_high">oltre 6 dB</string>
+    <string name="color_green">Verde</string>
+    <string name="color_amber">Ambra</string>
+    <string name="color_red">Rosso</string>
+    <plurals name="plan_points">
+        <item quantity="one">%d punto</item>
+        <item quantity="many">%d punti</item>
+        <item quantity="other">%d punti</item>
+    </plurals>
 </resources>

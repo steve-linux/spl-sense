@@ -53,7 +53,8 @@ h3 { clear: both; }
 #misurare-in-cinque-passi { clear: none; }
 /* Sezioni che altrimenti si spezzerebbero o perderebbero la loro schermata. */
 #le-sei-visualizzazioni, #dose-ed-esposizione, #spettro-fft, #scrivendo-il-livello, #taratura-automatica,
-#verificare-il-risultato, #correggere-per-bande-dottava { break-before: page; margin-top: 0; }
+#verificare-il-risultato, #correggere-per-bande, #generatore-di-segnali, #piantina,
+#confrontare-due-misure { break-before: page; margin-top: 0; }
 .table { display: flow-root; break-inside: avoid; }
 .table:has(img) table { table-layout: fixed; }
 td img { width: 100%; margin-bottom: 3pt; }

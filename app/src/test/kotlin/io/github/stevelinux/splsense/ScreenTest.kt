@@ -25,13 +25,16 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.stevelinux.splsense.core.DayScheme
 import io.github.stevelinux.splsense.core.DecayRange
 import io.github.stevelinux.splsense.core.BandDecay
 import io.github.stevelinux.splsense.core.HourlyLevels
 import io.github.stevelinux.splsense.core.Marker
+import io.github.stevelinux.splsense.core.Place
 import io.github.stevelinux.splsense.core.ReverbCapture
 import io.github.stevelinux.splsense.core.ReverbResult
 import io.github.stevelinux.splsense.core.SecondRecord
@@ -56,6 +59,7 @@ import io.github.stevelinux.splsense.ui.HistoryScreen
 import io.github.stevelinux.splsense.ui.LevelDisplay
 import io.github.stevelinux.splsense.ui.MeasureScreen
 import io.github.stevelinux.splsense.ui.MonitorTool
+import io.github.stevelinux.splsense.ui.PlanContent
 import io.github.stevelinux.splsense.ui.ReverbContent
 import io.github.stevelinux.splsense.ui.SpectrumScreen
 import org.junit.Assert.assertEquals
@@ -239,6 +243,7 @@ class ScreenTest {
     fun history() {
         val writer = app.sessions.open(SessionInfo(1_798_270_000_000, "UNPROCESSED", "built-in", 130.0, true))
         LevelMeter(RATE, 100.0).process(noise(90)).forEach(writer::append)
+        writer.locate(Place(45.464211, 9.191383, 8.0))
         writer.mark(Marker(21, "Passa un camion"))
         writer.mark(Marker(57, "Finestra chiusa"))
         writer.finish(
@@ -251,6 +256,9 @@ class ScreenTest {
             compose.onAllNodes(androidx.compose.ui.test.hasText("Esporta CSV")).fetchSemanticsNodes().isNotEmpty()
         }
         save("history")
+        compose.onNodeWithText("Esporta i punti per Google Earth").assertIsDisplayed()
+        app.sessions.sharePlaces(app.sessions.list())
+        assertTrue("9.191383,45.464211" in File(app.cacheDir, "reports/spl-sense.kml").readText())
         val session = app.sessions.list().single()
         // Robolectric has no PdfDocument, so the page is drawn on a bitmap instead.
         val report = ReportPdf(compose.activity, session.summary, "Cortile interno, finestra aperta, traffico regolare", DayScheme.ITALY)
@@ -331,6 +339,47 @@ class ScreenTest {
         val written = ReportPdf(compose.activity, summary, "", DayScheme.ITALY).draw(Canvas(page).apply { scale(2f, 2f) })
         write(page, "report-long")
         assertTrue("$written notes on the first page", written in 0..29)
+    }
+
+    @Test
+    fun floorPlan() {
+        val drawing = Bitmap.createBitmap(900, 600, Bitmap.Config.ARGB_8888)
+        Canvas(drawing).apply {
+            drawColor(android.graphics.Color.WHITE)
+            val wall = android.graphics.Paint().apply { style = android.graphics.Paint.Style.STROKE; strokeWidth = 8f }
+            drawRect(30f, 30f, 870f, 570f, wall)
+            drawRect(30f, 180f, 190f, 420f, wall)
+        }
+        var plan by mutableStateOf(app.plans.create("Sala grande", drawing)!!)
+        val picture = app.plans.picture(plan)!!
+        val levels = listOf(94.2, 92.8, 91.1, 90.4, 84.3, 88.9)
+        val points = levels.mapIndexed { i, db ->
+            PlanPoint(0.33f + 0.25f * (i % 3), if (i < 3) 0.3f else 0.7f, db, db + 6, db + 3, 10, 1_798_270_000_000 + i)
+        }
+        var state by mutableStateOf(measured(94.0))
+        show { PlanContent(plan, picture, state, {}, {}, { plan = plan.copy(points = it); app.plans.save(plan) }, {}) }
+        compose.onNodeWithText("Tocca la piantina dove ti trovi. Con due dita la ingrandisci.").assertIsDisplayed()
+        compose.onNodeWithTag("plan").performTouchInput { click(center) }
+        compose.onNodeWithText("5 s").performClick()
+        compose.onNodeWithText("Misura qui").performClick()
+        compose.onNodeWithText("Annulla").assertIsDisplayed()
+        val last = state.trace.last()
+        val later = List(50) { last.copy(seconds = last.seconds + (it + 1) / 10.0) }
+        state = state.copy(snapshot = later.last(), trace = state.trace + later)
+        compose.waitForIdle()
+        val measured = plan.points.single()
+        assertEquals(last.a.block, measured.laeq, 0.01)
+        assertEquals(0.5f, measured.x, 0.02f)
+
+        plan = plan.copy(points = points)
+        app.plans.save(plan)
+        assertEquals(plan, app.plans.list().single())
+        save("plan")
+        compose.onNodeWithText("Uniformità").performScrollTo().performClick()
+        save("plan-even")
+        write(PlanPainter(points, evenness = true).export(compose.activity, plan, picture), "plan-export")
+        app.plans.delete(plan)
+        assertTrue(app.plans.list().isEmpty())
     }
 
     @Test

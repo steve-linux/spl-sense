@@ -82,6 +82,10 @@ class ReportPdf(
                 y,
             )
         }
+        summary.place?.let {
+            val at = String.format(Locale.ROOT, "%.5f, %.5f (±%.0f m)", it.latitude, it.longitude, it.accuracyMeters)
+            y = canvas.field(R.string.place_title, at, y)
+        }
         if (note.isNotBlank()) y = canvas.field(R.string.report_note, note.trim(), y, maxLines = 4)
 
         y += 8

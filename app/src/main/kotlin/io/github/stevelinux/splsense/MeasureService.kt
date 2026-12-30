@@ -39,6 +39,9 @@ class MeasureService : Service() {
         getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SplSense:measure")
             .apply { setReferenceCounted(false) }
     }
+    private val locationFinder by lazy {
+        LocationFinder(this) { if ((application as SplSenseApp).settings.savePlace) meter.setPlace(it) }
+    }
     private val meter get() = (application as SplSenseApp).meter
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -64,6 +67,7 @@ class MeasureService : Service() {
         // Without a time limit: a measurement may last for days and ends in onDestroy.
         @SuppressLint("WakelockTimeout")
         wakeLock.acquire()
+        if ((application as SplSenseApp).settings.savePlace) locationFinder.start()
         watcher?.cancel()
         watcher = scope.launch {
             val alerts = launch { meter.alerts.collect(::onAlert) }
@@ -77,6 +81,7 @@ class MeasureService : Service() {
     override fun onDestroy() {
         meter.stop()
         wakeLock.release()
+        locationFinder.stop()
         scope.cancel()
         super.onDestroy()
     }

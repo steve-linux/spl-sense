@@ -41,6 +41,8 @@ data class SessionSummary(
     val markers: List<Marker>,
     /** Levels by hour of the day, for long measurements. */
     val hourly: HourlyLevels,
+    /** Null unless the user chose to save it. */
+    val place: Place?,
 ) {
     /** Long enough for levels by time of day to say something. */
     val isLong get() = seconds >= 3 * 3600
@@ -51,6 +53,9 @@ data class SessionSummary(
  * appended while measuring, so an interrupted session stays readable.
  */
 object SessionCsv {
+    /** Start of the line that holds the position. */
+    const val PLACE = "# place="
+
     fun header(info: SessionInfo) = buildString {
         appendLine("# started_at_ms=${info.startedAtMillis}")
         appendLine("# source=${clean(info.source)}")
@@ -63,6 +68,10 @@ object SessionCsv {
 
     fun row(r: SecondRecord) =
         "${r.second},${format(r.laeq)},${format(r.lafMax)},${format(r.lcPeak)}\n"
+
+    /** Written as soon as it is known; a later, better one replaces it. */
+    fun place(p: Place) =
+        String.format(Locale.ROOT, PLACE + "%.6f;%.6f;%.0f\n", p.latitude, p.longitude, p.accuracyMeters)
 
     /** Goes between the rows, so it is kept even if the session is interrupted. */
     fun marker(m: Marker) = "# marker=${m.second};${clean(m.text)}\n"
@@ -158,6 +167,8 @@ object SessionCsv {
             curve = curve.map { 10 * log10(it) },
             markers = markers,
             hourly = hourly,
+            place = meta["place"]?.split(";")?.mapNotNull { it.toDoubleOrNull() }?.takeIf { it.size == 3 }
+                ?.let { Place(it[0], it[1], it[2]) },
         )
     }
 

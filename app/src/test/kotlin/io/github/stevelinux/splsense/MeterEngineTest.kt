@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.stevelinux.splsense.core.AlertRule
 import io.github.stevelinux.splsense.core.Marker
+import io.github.stevelinux.splsense.core.Place
 import io.github.stevelinux.splsense.core.ReverbAnalysis
 import io.github.stevelinux.splsense.core.ReverbCapture
 import io.github.stevelinux.splsense.core.Signal
@@ -145,6 +146,37 @@ class MeterEngineTest {
         assertEquals(listOf(Marker(2, "Inizia la musica")), saved.markers)
         assertEquals("thirds", saved.info.frequencyCorrection)
         assertEquals(thirds, app.settings.frequencyProfile("voice/builtin").bands)
+    }
+
+    @Test
+    fun `the position is saved, replaced by a better one and forgotten on request`() {
+        val meter = app.meter
+        fun seconds() = meter.state.value.snapshot?.seconds ?: 0.0
+        meter.start()
+        await { seconds() > 1 }
+        meter.setPlace(Place(45.0, 9.0, 50.0))
+        await { seconds() > 4 }
+        meter.setPlace(Place(45.5, 9.5, 5.0))
+        val at = seconds()
+        await { seconds() > at + 3 }
+        meter.stop()
+        await { !meter.state.value.running }
+        assertEquals(Place(45.5, 9.5, 5.0), app.sessions.list().single().summary.place)
+
+        meter.start()
+        await { seconds() > 1 }
+        assertNull(meter.state.value.place)
+        meter.setPlace(Place(45.0, 9.0, 50.0))
+        await { seconds() > 4 }
+        meter.setPlace(null)
+        val now = seconds()
+        await { seconds() > now + 3 }
+        meter.stop()
+        await { !meter.state.value.running }
+        val second = app.sessions.list().first()
+        assertNull(second.summary.place)
+        assertFalse("place" in second.file.readText())
+        assertTrue(second.summary.seconds >= 6)
     }
 
     @Test

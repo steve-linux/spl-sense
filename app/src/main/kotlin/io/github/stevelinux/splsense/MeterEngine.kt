@@ -27,6 +27,7 @@ import io.github.stevelinux.splsense.core.DayScheme
 import io.github.stevelinux.splsense.core.HourlyLevels
 import io.github.stevelinux.splsense.core.LevelMeter
 import io.github.stevelinux.splsense.core.Marker
+import io.github.stevelinux.splsense.core.Place
 import io.github.stevelinux.splsense.core.ReverbAnalysis
 import io.github.stevelinux.splsense.core.ReverbCapture
 import io.github.stevelinux.splsense.core.ReverbResult
@@ -73,6 +74,7 @@ data class MeterState(
     /** Null while the threshold alert is off. */
     val alert: AlertStatus? = null,
     val markers: List<Marker> = emptyList(),
+    val place: Place? = null,
     val hourly: HourlyState? = null,
     /** Null unless a reverberation measurement is under way. */
     val reverb: ReverbCapture.Phase? = null,
@@ -113,6 +115,10 @@ class MeterEngine(
     @Volatile
     private var stopping = false
 
+    /** Where the current measurement takes place, once known. */
+    @Volatile
+    private var place: Place? = null
+
     @VisibleForTesting
     internal var stopAfterSeconds: () -> Long = { settings.autoStopHours * 3600L }
 
@@ -149,6 +155,7 @@ class MeterEngine(
         worker?.join()
         stopping = false
         commands.clear()
+        place = null
         mutableState.value = MeterState(running = true)
         worker = thread(name = "meter") {
             Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO)
@@ -166,6 +173,10 @@ class MeterEngine(
 
     fun capture(weighting: Weighting) {
         commands += Command.Capture(weighting)
+    }
+
+    fun setPlace(value: Place?) {
+        place = value
     }
 
     /** Adds a note to the running session at the given second. */
@@ -305,6 +316,7 @@ class MeterEngine(
                     trace = session.trace.toList(),
                     columns = session.columns.toList(),
                     alert = session.alert?.status,
+                    place = place,
                     markers = session.markers.toList(),
                     hourly = session.hourlyState,
                     reverb = reverb?.phase,
@@ -330,6 +342,7 @@ class MeterEngine(
         val markers = ArrayList<Marker>()
         private val startedAt = System.currentTimeMillis()
         private val hourly = HourlyLevels(startedAt, ZoneId.systemDefault())
+        private var savedPlace: Place? = null
         var hourlyState: HourlyState? = null
             private set
         val writer = sessions.open(
@@ -366,6 +379,11 @@ class MeterEngine(
             val block = filter?.process(raw) ?: raw
             meter.process(block, raw).forEach {
                 writer.append(it)
+                val found = place
+                if (found != savedPlace) {
+                    if (found != null) writer.locate(found) else writer.forgetPlace()
+                    savedPlace = found
+                }
                 hourly.add(it.second, it.laeq)
                 hourlyState = HourlyState(hourly.hours(), DayScheme.entries.associateWith(hourly::levels))
                 if (alert?.add(it.laeq) == true) mutableAlerts.tryEmit(it.laeq)

@@ -6,6 +6,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import io.github.stevelinux.splsense.core.LevelStep
 
 private val Dark = darkColorScheme(
     primary = Color(0xFF7FE3D4),
@@ -52,9 +53,9 @@ fun SplSenseTheme(content: @Composable () -> Unit) {
 @Composable
 fun levelColor(db: Double): Color {
     val dark = isSystemInDarkTheme()
-    return when {
-        db < 70 -> if (dark) Color(0xFF7FE3D4) else Color(0xFF00796B)
-        db < 85 -> if (dark) Color(0xFFFFC857) else Color(0xFF9A6200)
-        else -> if (dark) Color(0xFFFF8A7A) else Color(0xFFB3261E)
+    return when (LevelStep.of(db)) {
+        LevelStep.LOW -> if (dark) Color(0xFF7FE3D4) else Color(0xFF00796B)
+        LevelStep.MEDIUM -> if (dark) Color(0xFFFFC857) else Color(0xFF9A6200)
+        LevelStep.HIGH -> if (dark) Color(0xFFFF8A7A) else Color(0xFFB3261E)
     }
 }

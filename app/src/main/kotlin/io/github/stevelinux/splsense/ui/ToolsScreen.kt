@@ -26,11 +26,12 @@ import io.github.stevelinux.splsense.SplSenseApp
 private enum class Tool(val label: Int) {
     REVERB(R.string.tool_reverb),
     GENERATOR(R.string.tool_generator),
+    PLAN(R.string.tool_plan),
     MONITOR(R.string.tool_monitor),
 }
 
 @Composable
-fun ToolsScreen(app: SplSenseApp, state: MeterState, onToggle: () -> Unit) {
+fun ToolsScreen(app: SplSenseApp, state: MeterState, onToggle: () -> Unit, onPlan: (String) -> Unit) {
     var tool by rememberSaveable { mutableStateOf(Tool.REVERB) }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -40,6 +41,7 @@ fun ToolsScreen(app: SplSenseApp, state: MeterState, onToggle: () -> Unit) {
         when (tool) {
             Tool.REVERB -> ReverbTool(app.meter, state, onToggle)
             Tool.GENERATOR -> GeneratorTool(app.generator, state)
+            Tool.PLAN -> PlanTool(app.plans, onPlan)
             Tool.MONITOR -> MonitorTool(app.settings, state, onToggle)
         }
     }

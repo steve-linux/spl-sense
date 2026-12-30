@@ -50,7 +50,7 @@ private enum class Tab(@param:StringRes val label: Int, @param:DrawableRes val i
     CALIBRATION(R.string.tab_calibration, R.drawable.ic_calibrate),
 }
 
-private enum class FullScreen { CAMERA, AUTO_CALIBRATION }
+private enum class FullScreen { CAMERA, AUTO_CALIBRATION, PLAN }
 
 @Composable
 fun SplSenseScreen(app: SplSenseApp) {
@@ -59,6 +59,7 @@ fun SplSenseScreen(app: SplSenseApp) {
     var weighting by remember { mutableStateOf(app.settings.weighting) }
     var speed by remember { mutableStateOf(app.settings.speed) }
     var display by remember { mutableStateOf(app.settings.display) }
+    var savePlace by remember { mutableStateOf(app.settings.savePlace) }
     var alert by remember { mutableStateOf(app.settings.alert) }
     val toggle = rememberToggle(app, state.running)
 
@@ -72,11 +73,13 @@ fun SplSenseScreen(app: SplSenseApp) {
     }
 
     var fullScreen by rememberSaveable { mutableStateOf<FullScreen?>(null) }
+    var planId by rememberSaveable { mutableStateOf("") }
     val close = { fullScreen = null }
     when (fullScreen) {
         FullScreen.CAMERA -> return CameraScreen(state, weighting, speed, toggle, close)
         FullScreen.AUTO_CALIBRATION ->
             return AutoCalibrationScreen(state, weighting, speed, app.meter, toggle, close)
+        FullScreen.PLAN -> return PlanScreen(planId, app.plans, app.sessions, state, toggle, close)
         null -> Unit
     }
 
@@ -112,9 +115,20 @@ fun SplSenseScreen(app: SplSenseApp) {
                     onCamera = { fullScreen = FullScreen.CAMERA },
                     onMark = app.meter::mark,
                     autoStopHours = app.settings.autoStopHours,
+                    savePlace = savePlace,
+                    onSavePlace = {
+                        savePlace = it
+                        app.settings.savePlace = it
+                        if (!it) app.meter.setPlace(null)
+                        // A running measurement starts looking at once.
+                        else if (state.running) MeasureService.start(app)
+                    },
                 )
                 Tab.SPECTRUM -> SpectrumScreen(state, toggle)
-                Tab.TOOLS -> ToolsScreen(app, state, toggle)
+                Tab.TOOLS -> ToolsScreen(app, state, toggle) {
+                    planId = it
+                    fullScreen = FullScreen.PLAN
+                }
                 Tab.HISTORY -> HistoryScreen(app.sessions, state.running, app.settings.dayScheme)
                 Tab.CALIBRATION -> CalibrationScreen(
                     state, weighting, app.meter, app.settings.inputKey, toggle,

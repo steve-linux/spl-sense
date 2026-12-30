@@ -236,4 +236,43 @@
         <item quantity="one">%d measurement</item>
         <item quantity="other">mean of %d measurements</item>
     </plurals>
+    <string name="tool_plan">Floor plan</string>
+    <string name="place_title">Position</string>
+    <string name="place_enable">Save the position with the measurement</string>
+    <string name="place_refused">The position cannot be saved without the permission. You can grant it in the Android settings.</string>
+    <string name="place_searching">Looking for the position. It is more accurate outdoors.</string>
+    <string name="place_found">Position found, accurate to %1$d m</string>
+    <string name="place_note">The coordinates stay in the measurement, without using the Internet, and also appear in the CSV and PDF you share. The search takes two minutes at most.</string>
+    <string name="place_open">Map</string>
+    <string name="place_export">Export the points for Google Earth</string>
+    <string name="place_no_map">No map app is installed.</string>
+    <string name="export_error">The export failed. Try again.</string>
+    <string name="plan_title">Floor plan</string>
+    <string name="plan_intro">Load a picture of a hall or a room, tap where you are and measure. You get a map of the levels, which shows whether the sound reaches every spot equally.</string>
+    <string name="plan_new">New floor plan</string>
+    <string name="plan_name">Name, such as \"Main hall\"</string>
+    <string name="plan_choose">Choose the picture</string>
+    <string name="plan_unreadable">This picture cannot be read.</string>
+    <string name="plan_saved">Saved floor plans</string>
+    <string name="plan_delete">Delete \"%1$s\"?</string>
+    <string name="plan_start">Start a measurement to add points to the plan.</string>
+    <string name="plan_tap">Tap the plan where you are. Pinch to zoom.</string>
+    <string name="plan_measure_here">Measure here</string>
+    <string name="plan_measuring">Measuring: keep the phone still and stay quiet</string>
+    <string name="plan_live">Now %1$s dBA</string>
+    <string name="plan_evenness">Evenness</string>
+    <string name="plan_summary">Points: %1$d, from %2$s to %3$s dBA, median %4$s</string>
+    <string name="plan_level_low">below 70 dBA</string>
+    <string name="plan_level_medium">70 to 85 dBA</string>
+    <string name="plan_level_high">above 85 dBA</string>
+    <string name="plan_even_low">within 3 dB of the median</string>
+    <string name="plan_even_medium">within 6 dB</string>
+    <string name="plan_even_high">beyond 6 dB</string>
+    <string name="color_green">Green</string>
+    <string name="color_amber">Amber</string>
+    <string name="color_red">Red</string>
+    <plurals name="plan_points">
+        <item quantity="one">%d point</item>
+        <item quantity="other">%d points</item>
+    </plurals>
 </resources>

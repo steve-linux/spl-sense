@@ -51,6 +51,8 @@ fun MeasureScreen(
     onCamera: () -> Unit,
     onMark: (Marker) -> Unit = {},
     autoStopHours: Int = 0,
+    savePlace: Boolean = false,
+    onSavePlace: (Boolean) -> Unit = {},
 ) {
     val levels = state.snapshot?.get(weighting)
     Column(
@@ -111,6 +113,7 @@ fun MeasureScreen(
 
         MarkerPanel(state, onMark)
         AlertPanel(alert, state.alert, onAlert)
+        LocationPanel(savePlace, state, onSavePlace)
 
         Panel(stringResource(R.string.exposure)) {
             Row(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
