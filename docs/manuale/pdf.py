@@ -28,7 +28,7 @@ h1, h2, h3 { line-height: 1.2; font-weight: 600; break-after: avoid; }
 h1 { display: flex; align-items: center; gap: 6mm; font-size: 27pt; margin: 0 0 10pt; }
 h1 img { width: 18mm; }
 h2 { font-size: 19pt; margin: 0 0 12pt; color: #00695e; break-before: page; clear: both; }
-#indice { break-before: auto; margin-top: 20pt; }
+#indice { break-before: auto; margin-top: 14pt; }
 h3 { font-size: 13.5pt; margin: 18pt 0 6pt; }
 p { margin: 0 0 8pt; orphans: 3; widows: 3; }
 ul, ol { margin: 0 0 8pt; padding-left: 16pt; }
@@ -62,9 +62,9 @@ td img { width: 100%; margin-bottom: 3pt; }
 blockquote { display: flow-root; margin: 8pt 0 12pt; padding: 8pt 12pt; background: #eaf2f2; break-inside: avoid; }
 blockquote.warning, blockquote.important { background: #fdf0dc; }
 blockquote p { margin: 0; }
-.toc { list-style: none; counter-reset: chapter; padding: 0; columns: 2; column-gap: 9mm; font-size: 9pt; line-height: 1.25; }
-.toc ul { list-style: none; padding-left: 10pt; margin: 1pt 0 4pt; }
-.toc li { margin-bottom: 1pt; }
+.toc { list-style: none; counter-reset: chapter; padding: 0; columns: 2; column-gap: 9mm; font-size: 8.8pt; line-height: 1.2; }
+.toc ul { list-style: none; padding-left: 10pt; margin: 0.5pt 0 3pt; }
+.toc li { margin-bottom: 0.5pt; }
 .toc > li { counter-increment: chapter; }
 .toc > li > a { font-weight: 600; }
 .toc > li > a > span:first-child::before { content: counter(chapter) ". "; }

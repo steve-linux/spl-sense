@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.stevelinux.splsense.core.AlertRule
 import io.github.stevelinux.splsense.core.Marker
+import io.github.stevelinux.splsense.core.EventRule
 import io.github.stevelinux.splsense.core.Place
 import io.github.stevelinux.splsense.core.Speed
 import io.github.stevelinux.splsense.core.ReverbAnalysis
@@ -195,6 +196,21 @@ class MeterEngineTest {
         await { meter.state.value.reverb == null }
         meter.removeLastReverb()
         assertTrue(meter.reverbs.value.isEmpty())
+    }
+
+    @Test
+    fun `the event control follows its settings at once`() {
+        val meter = app.meter
+        meter.start()
+        await { (meter.state.value.snapshot?.seconds ?: 0.0) > 3 }
+        assertNull(meter.state.value.event)
+        meter.setEvent(EventSettings(true, EventRule(1, Weighting.C, 92, audienceC = 1.5)))
+        await { meter.state.value.event != null }
+        // A 1 kHz tone reads the same in A and C.
+        assertEquals(91.5, meter.state.value.event!!.leq, 0.1)
+        assertEquals(0.5, meter.state.value.event!!.marginDb, 0.11)
+        meter.setEvent(EventSettings())
+        await { meter.state.value.event == null }
     }
 
     @Test

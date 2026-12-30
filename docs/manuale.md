@@ -52,6 +52,8 @@ Ogni voce porta alla sezione corrispondente, e a fine capitolo trovi il link per
 4. [Avviso di soglia](#4-avviso-di-soglia)
    - [Impostare l'avviso](#impostare-lavviso)
    - [Come conta i superamenti](#come-conta-i-superamenti)
+   - [Limite dell'evento](#limite-dellevento)
+   - [Differenza tra regia e pubblico](#differenza-tra-regia-e-pubblico)
 5. [Foto e video con il livello](#5-foto-e-video-con-il-livello)
    - [Scegliere i riquadri](#scegliere-i-riquadri)
    - [Scattare una foto](#scattare-una-foto)
@@ -211,7 +213,8 @@ Le scegli dai pulsanti sotto il livello. Scorri la riga di lato per vederli tutt
 | <img src="../site/img/barre.webp" width="230" alt="Tre barre con i livelli A, C e Z"><br>**Barre**: A, C e Z insieme. La linea segna il massimo recente | <img src="../site/img/andamento.webp" width="230" alt="Andamento dell'ultimo minuto a colonne"><br>**Andamento**: ultimo minuto, con il Leq tratteggiato | <img src="../site/img/tabella.webp" width="230" alt="Tabella dei valori per A, C e Z"><br>**Tabella**: Fast, Slow, Leq, massimi e minimi per A, C e Z |
 
 Le scale vanno da 20 a 120 dB. I colori indicano il livello: verde sotto 70 dB, ambra da 70 a 85, rosso
-da 85 in su. Sono un riferimento visivo, non un limite di legge.
+da 85 in su. Sono un riferimento visivo, non un limite di legge. Con il
+[limite dell'evento](#limite-dellevento) attivo seguono il limite scelto.
 
 ### Tieni il massimo
 
@@ -353,6 +356,43 @@ Se cambi soglia o durata durante la misura, i due conteggi ripartono da zero. Se
 fermi la misura, i conteggi compaiono anche nel [rapporto PDF](#rapporto-pdf).
 
 [↑ Torna all'indice](#indice)
+
+### Limite dell'evento
+
+<img src="manuale/evento.webp" alt="Media degli ultimi 5 minuti con limite, margine e previsione, e sotto le impostazioni" width="300">
+
+Durante un concerto o una serata conta di solito la media degli ultimi minuti, non il singolo colpo. In **Misura**,
+nel riquadro **Limite dell'evento**, attiva **Controlla il livello medio** e scegli:
+
+- la durata della media: 1, 5, 15, 30 o 60 minuti;
+- la ponderazione, dBA o dBC;
+- il limite, da 60 a 120 dB.
+
+Sotto lo strumento compare la media, aggiornata ogni secondo, con il **margine** rimasto. Una frase dice che cosa
+succede se il livello resta quello degli ultimi secondi: tra quanto superi il limite o, se lo hai superato, tra
+quanto rientri. È una stima, non tiene conto di come cambierà la musica.
+
+Finché non è passato tutto il tempo scelto, la media riguarda solo i minuti già misurati.
+
+**I colori** del livello seguono questo limite: rosso dal limite in su, ambra nei 3 dB sotto. Vale solo per la
+ponderazione del limite; le altre conservano i colori abituali.
+
+> Il limite giusto dipende dal luogo, dal tipo di evento e dalle regole locali: verificalo prima. Questo controllo
+> aiuta a regolarsi, non sostituisce la misura di un tecnico abilitato.
+
+### Differenza tra regia e pubblico
+
+Se il telefono sta in regia ma il limite vale dove sta il pubblico, l'app può aggiungere la differenza. Per misurarla:
+
+1. Fai suonare dall'impianto un **rumore rosa** costante e avvia una misura.
+2. In regia premi **1. Misura in regia** e tieni fermo il telefono per 10 secondi.
+3. Senza toccare il volume, vai dove il pubblico sente più forte e premi **2. Misura dal pubblico**.
+
+L'app ricava una differenza per dBA e una per dBC, perché i bassi si distribuiscono in modo diverso. Puoi anche
+scriverle a mano con **−0.5** e **+0.5**. Rifai la misura se sposti il telefono o le casse.
+
+La differenza vale per la media, il margine e i colori. Il livello mostrato, il Leq della sessione e i file salvati
+restano quelli misurati dal telefono.
 
 ---
 
@@ -876,7 +916,8 @@ un telefono con Android 14. Al momento della versione 0.6.0 restano da provare s
 - il valore del tempo di riverbero e la posizione all'aperto;
 - la vibrazione dell'avviso, corretta nella 0.6.0;
 - le misure lunghe molte ore a schermo spento;
-- le novità della 0.6.0: riquadri scelti da te, foto collegate alla misura, foto automatica e **Tieni il massimo**.
+- le novità della 0.6.0: riquadri scelti da te, foto collegate alla misura, foto automatica,
+  **Tieni il massimo**, limite dell'evento e differenza tra regia e pubblico.
 
 Se le provi, [segnala com'è andata](https://github.com/steve-linux/spl-sense/issues), indicando modello del
 telefono e versione di Android.
@@ -943,6 +984,7 @@ non inserire dati personali.
 | **LAFmax** | Massimo in ponderazione A con velocità Fast |
 | **LCpeak** | Picco istantaneo in ponderazione C |
 | **Leq** | Livello costante che avrebbe la stessa energia del rumore variabile misurato |
+| **Leq mobile** | Leq calcolato solo sugli ultimi minuti, che avanza con il tempo |
 | **Lden** | Livello di un'intera giornata, con 5 dB in più la sera e 10 dB in più la notte |
 | **LEX,8h** | Esposizione al rumore riportata a una giornata di 8 ore |
 | **Ponderazione** | Filtro che dà un peso diverso alle frequenze |

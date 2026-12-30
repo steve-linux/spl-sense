@@ -62,6 +62,7 @@ fun SplSenseScreen(app: SplSenseApp) {
     var speed by remember { mutableStateOf(app.settings.speed) }
     var display by remember { mutableStateOf(app.settings.display) }
     var peakHold by remember { mutableStateOf(app.settings.peakHold) }
+    var event by remember { mutableStateOf(app.settings.event) }
     var savePlace by remember { mutableStateOf(app.settings.savePlace) }
     var alert by remember { mutableStateOf(app.settings.alert) }
     var overlay by remember { mutableStateOf(app.settings.overlay) }
@@ -144,6 +145,8 @@ fun SplSenseScreen(app: SplSenseApp) {
                         app.settings.peakHold = it
                     },
                     onResetHold = app.meter::resetHold,
+                    event = event,
+                    onEvent = { event = it; app.meter.setEvent(it) },
                 )
                 Tab.SPECTRUM -> SpectrumScreen(state, toggle)
                 Tab.TOOLS -> ToolsScreen(app, state, toggle) {

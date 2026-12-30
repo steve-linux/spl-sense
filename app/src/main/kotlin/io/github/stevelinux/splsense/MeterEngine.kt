@@ -24,6 +24,7 @@ import io.github.stevelinux.splsense.core.CalibrationReading
 import io.github.stevelinux.splsense.core.CorrectionFilter
 import io.github.stevelinux.splsense.core.DayLevels
 import io.github.stevelinux.splsense.core.DayScheme
+import io.github.stevelinux.splsense.core.EventStatus
 import io.github.stevelinux.splsense.core.HourlyLevels
 import io.github.stevelinux.splsense.core.LevelMeter
 import io.github.stevelinux.splsense.core.Marker
@@ -31,6 +32,7 @@ import io.github.stevelinux.splsense.core.Place
 import io.github.stevelinux.splsense.core.ReverbAnalysis
 import io.github.stevelinux.splsense.core.ReverbCapture
 import io.github.stevelinux.splsense.core.ReverbResult
+import io.github.stevelinux.splsense.core.RollingLeq
 import io.github.stevelinux.splsense.core.SessionInfo
 import io.github.stevelinux.splsense.core.Snapshot
 import io.github.stevelinux.splsense.core.Speed
@@ -77,6 +79,8 @@ data class MeterState(
     val columns: List<FloatArray> = emptyList(),
     /** Null while the threshold alert is off. */
     val alert: AlertStatus? = null,
+    /** Null while the event control is off. */
+    val event: EventStatus? = null,
     val markers: List<Marker> = emptyList(),
     val place: Place? = null,
     val placeSearch: PlaceSearch? = null,
@@ -169,6 +173,7 @@ class MeterEngine(
     private sealed interface Command {
         data object SelectInput : Command
         data object ReloadAlert : Command
+        data object ReloadEvent : Command
         data object ResetHold : Command
         data class Mark(val marker: Marker) : Command
         data class Reverb(val start: Boolean) : Command
@@ -241,6 +246,12 @@ class MeterEngine(
     fun setAlert(alert: AlertSettings) {
         settings.alert = alert
         commands += Command.ReloadAlert
+    }
+
+    /** Can change at any time: the levels of the last hour are always kept. */
+    fun setEvent(event: EventSettings) {
+        settings.event = event
+        commands += Command.ReloadEvent
     }
 
     /** Chooses a microphone by [InputOption.key]; null follows the system. */
@@ -325,6 +336,7 @@ class MeterEngine(
                     }
                     Command.SelectInput -> record.preferredDevice = selectedDevice()
                     Command.ReloadAlert -> session.reloadAlert()
+                    Command.ReloadEvent -> session.updateEvent()
                     Command.ResetHold -> session.held = null
                     is Command.Mark -> session.mark(command.marker)
                     is Command.Reverb -> {
@@ -364,6 +376,7 @@ class MeterEngine(
                     trace = session.trace.toList(),
                     columns = session.columns.toList(),
                     alert = session.alert?.status,
+                    event = session.event,
                     place = place,
                     placeSearch = placeSearch,
                     markers = session.markers.toList(),
@@ -393,6 +406,9 @@ class MeterEngine(
         var held: HeldLevels? = null
         val startedAt = System.currentTimeMillis()
         private val hourly = HourlyLevels(startedAt, ZoneId.systemDefault())
+        private val rolling = RollingLeq()
+        var event: EventStatus? = null
+            private set
         private var savedPlace: Place? = null
         var hourlyState: HourlyState? = null
             private set
@@ -415,6 +431,10 @@ class MeterEngine(
             if (settings.alert.let { if (it.enabled) it.rule else null } != alert?.status?.rule) alert = newAlert()
         }
 
+        fun updateEvent() {
+            event = settings.event.takeIf { it.enabled }?.let { rolling.status(it.rule) }
+        }
+
         private fun newAlert() = settings.alert.takeIf { it.enabled }?.let { AlertMonitor(it.rule) }
 
         fun mark(marker: Marker) {
@@ -435,6 +455,8 @@ class MeterEngine(
                     if (found != null) writer.locate(found) else writer.forgetPlace()
                     savedPlace = found
                 }
+                rolling.add(it.laeq, it.lceq)
+                updateEvent()
                 hourly.add(it.second, it.laeq)
                 hourlyState = HourlyState(hourly.hours(), DayScheme.entries.associateWith(hourly::levels))
                 if (alert?.add(it.laeq) == true) mutableAlerts.tryEmit(it.laeq)

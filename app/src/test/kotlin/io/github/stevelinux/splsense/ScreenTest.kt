@@ -42,6 +42,8 @@ import io.github.stevelinux.splsense.core.AlertRule
 import io.github.stevelinux.splsense.core.AlertStatus
 import io.github.stevelinux.splsense.core.CalibrationReading
 import io.github.stevelinux.splsense.core.ComparisonResult
+import io.github.stevelinux.splsense.core.EventRule
+import io.github.stevelinux.splsense.core.RollingLeq
 import io.github.stevelinux.splsense.core.LevelMeter
 import io.github.stevelinux.splsense.core.Snapshot
 import io.github.stevelinux.splsense.core.Speed
@@ -60,6 +62,8 @@ import io.github.stevelinux.splsense.ui.CameraScreen
 import io.github.stevelinux.splsense.ui.SplSenseScreen
 import io.github.stevelinux.splsense.ui.SplSenseTheme
 import io.github.stevelinux.splsense.ui.HistoryScreen
+import io.github.stevelinux.splsense.ui.EventCard
+import io.github.stevelinux.splsense.ui.EventPanel
 import io.github.stevelinux.splsense.ui.LevelDisplay
 import io.github.stevelinux.splsense.ui.LocationPanel
 import io.github.stevelinux.splsense.ui.MeasureScreen
@@ -153,6 +157,67 @@ class ScreenTest {
         assertEquals(LevelDisplay.TABLE, display)
         app.settings.display = display
         assertEquals(LevelDisplay.TABLE, Settings(app).display)
+    }
+
+    @Test
+    @Config(qualifiers = "+w411dp-h1500dp")
+    fun eventControl() {
+        fun levels(vararg parts: Pair<Int, Double>) =
+            RollingLeq().apply { for ((seconds, db) in parts) repeat(seconds) { add(db, db + 8) } }
+        var event by mutableStateOf(EventSettings())
+        var state by mutableStateOf(measured(112.0))
+        show { Column(Modifier.padding(16.dp), Arrangement.spacedBy(16.dp)) {
+            if (event.enabled) EventCard(state, event)
+            EventPanel(event, state) { event = it }
+        } }
+        compose.onNodeWithText("Controlla il livello medio").performClick()
+        compose.onNodeWithText("5 min").performClick()
+        assertEquals(EventSettings(true, EventRule(windowMinutes = 5)), event)
+
+        // Desk, then audience: the later sound is 4 dB louder.
+        fun later(seconds: Int, by: Double) {
+            val last = state.trace.last()
+            val more = List(seconds * 10) {
+                last.copy(
+                    seconds = last.seconds + (it + 1) / 10.0,
+                    a = last.a.copy(block = 90 + by), c = last.c.copy(block = 95 + by / 2),
+                )
+            }
+            state = state.copy(snapshot = more.last(), trace = (state.trace + more).takeLast(600))
+            compose.waitForIdle()
+        }
+        compose.onNodeWithText("1. Misura in regia").performClick()
+        compose.onNodeWithText("Tieni fermo il telefono per 10 secondi").assertIsDisplayed()
+        later(11, 0.0)
+        compose.onNodeWithText("In regia: 90,0 dBA, 95,0 dBC", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("2. Misura dal pubblico").performClick()
+        later(11, 4.0)
+        assertEquals(4.0, event.rule.audienceA, 1e-9)
+        assertEquals(2.0, event.rule.audienceC, 1e-9)
+        app.settings.event = event
+        assertEquals(event, Settings(app).event)
+
+        state = state.copy(event = levels(240 to 87.0, 60 to 92.0).status(event.rule))
+        save("event")
+        compose.onNodeWithText("superi il limite tra", substring = true).assertIsDisplayed()
+        state = state.copy(event = levels(300 to 96.0).status(event.rule))
+        compose.onNodeWithText("Margine -5,0 dB").assertIsDisplayed()
+        save("event-over")
+    }
+
+    @Test
+    fun eventOnMeasureScreen() {
+        val event = EventSettings(true, EventRule(15, Weighting.A, 100, audienceA = 3.0))
+        val status = RollingLeq().apply { repeat(900) { add(95.0, 103.0) } }.status(event.rule)
+        val state = measured(128.0).copy(event = status)
+        var display by mutableStateOf(LevelDisplay.LARGE)
+        show {
+            MeasureScreen(state, Weighting.A, Speed.FAST, display, AlertSettings(), {}, {}, {}, {}, {}, {}, event = event)
+        }
+        for (each in listOf(LevelDisplay.LARGE, LevelDisplay.NEEDLE, LevelDisplay.BARS)) {
+            display = each
+            save("event-$each")
+        }
     }
 
     @Test

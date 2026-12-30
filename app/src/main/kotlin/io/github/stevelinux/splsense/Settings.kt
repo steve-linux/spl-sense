@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.core.content.edit
 import io.github.stevelinux.splsense.core.AlertRule
 import io.github.stevelinux.splsense.core.DayScheme
+import io.github.stevelinux.splsense.core.EventRule
 import io.github.stevelinux.splsense.core.Speed
 import io.github.stevelinux.splsense.core.SpectrumAnalyzer
 import io.github.stevelinux.splsense.core.Weighting
@@ -16,6 +17,8 @@ data class AlertSettings(
     val rule: AlertRule = AlertRule(thresholdDb = 85, holdSeconds = 5),
     val vibrate: Boolean = false,
 )
+
+data class EventSettings(val enabled: Boolean = false, val rule: EventRule = EventRule())
 
 class Settings(context: Context) {
     private val screen = context.getSharedPreferences("display", Context.MODE_PRIVATE)
@@ -54,6 +57,29 @@ class Settings(context: Context) {
             putInt("alert_threshold", value.rule.thresholdDb)
             putInt("alert_hold", value.rule.holdSeconds)
             putBoolean("alert_vibrate", value.vibrate)
+        }
+
+    var event: EventSettings
+        get() {
+            val rule = EventSettings().rule
+            return EventSettings(
+                enabled = screen.getBoolean("event", false),
+                rule = EventRule(
+                    windowMinutes = screen.getInt("event_window", rule.windowMinutes),
+                    weighting = if (screen.getString("event_weighting", null) == Weighting.C.name) Weighting.C else Weighting.A,
+                    limitDb = screen.getInt("event_limit", rule.limitDb),
+                    audienceA = screen.getFloat("event_audience_a", 0f).toDouble(),
+                    audienceC = screen.getFloat("event_audience_c", 0f).toDouble(),
+                ),
+            )
+        }
+        set(value) = screen.edit {
+            putBoolean("event", value.enabled)
+            putInt("event_window", value.rule.windowMinutes)
+            putString("event_weighting", value.rule.weighting.name)
+            putInt("event_limit", value.rule.limitDb)
+            putFloat("event_audience_a", value.rule.audienceA.toFloat())
+            putFloat("event_audience_c", value.rule.audienceC.toFloat())
         }
 
     var dayScheme: DayScheme

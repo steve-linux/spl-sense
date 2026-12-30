@@ -34,6 +34,8 @@ data class SecondRecord(
     val laeq: Double,
     val lafMax: Double,
     val lcPeak: Double,
+    /** Not saved in the file. */
+    val lceq: Double = Double.NaN,
 )
 
 data class Snapshot(
@@ -77,6 +79,7 @@ class LevelMeter(private val sampleRate: Int, private val offsetDb: Double) {
 
     private var secondSamples = 0
     private var secondSumA = 0.0
+    private var secondSumC = 0.0
     private var secondMaxA = 0.0
     private var secondPeakC = 0.0
     private var secondIndex = 0
@@ -108,6 +111,7 @@ class LevelMeter(private val sampleRate: Int, private val offsetDb: Double) {
             if (squareC > secondPeakC) secondPeakC = squareC
             if (a.fast > secondMaxA) secondMaxA = a.fast
             secondSumA += squareA
+            secondSumC += squareC
             if (++secondSamples == sampleRate) records += finishSecond()
         }
         channels.forEach { it.endBlock() }
@@ -137,9 +141,10 @@ class LevelMeter(private val sampleRate: Int, private val offsetDb: Double) {
         val laeq = toDb(secondSumA / sampleRate)
         niosh.add(laeq, 1.0)
         osha.add(laeq, 1.0)
-        val record = SecondRecord(secondIndex++, laeq, toDb(secondMaxA), toDb(secondPeakC))
+        val record = SecondRecord(secondIndex++, laeq, toDb(secondMaxA), toDb(secondPeakC), toDb(secondSumC / sampleRate))
         secondSamples = 0
         secondSumA = 0.0
+        secondSumC = 0.0
         secondMaxA = 0.0
         secondPeakC = 0.0
         return record

@@ -31,6 +31,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.stevelinux.splsense.AlertSettings
+import io.github.stevelinux.splsense.EventSettings
 import io.github.stevelinux.splsense.MeterState
 import io.github.stevelinux.splsense.R
 import io.github.stevelinux.splsense.core.Marker
@@ -57,6 +58,8 @@ fun MeasureScreen(
     peakHold: PeakHold = PeakHold.S3,
     onPeakHold: (PeakHold) -> Unit = {},
     onResetHold: () -> Unit = {},
+    event: EventSettings = EventSettings(),
+    onEvent: (EventSettings) -> Unit = {},
 ) {
     val levels = state.snapshot?.get(weighting)
     Column(
@@ -64,13 +67,14 @@ fun MeasureScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        LevelDisplayView(display, state, weighting, speed, peakHold, onResetHold)
+        LevelDisplayView(display, state, weighting, speed, peakHold, onResetHold, event)
         LevelDisplayPicker(display, onDisplay)
         // The other two show the maxima anyway.
         if (display != LevelDisplay.TREND && display != LevelDisplay.TABLE) {
             PeakHoldPicker(peakHold, onPeakHold, peakHold.level(state, weighting, speed), "dB$weighting", onResetHold)
         }
         Status(state)
+        if (event.enabled) EventCard(state, event)
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Choice(Weighting.entries, weighting, { it.name }, onWeighting, Modifier.weight(1f))
@@ -121,6 +125,7 @@ fun MeasureScreen(
 
         MarkerPanel(state, onMark)
         AlertPanel(alert, state.alert, onAlert)
+        EventPanel(event, state, onEvent)
         LocationPanel(savePlace, state, onSavePlace)
 
         Panel(stringResource(R.string.exposure)) {

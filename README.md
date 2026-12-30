@@ -25,6 +25,8 @@ Il PDF si rigenera dopo ogni modifica del manuale con `python3 docs/manuale/pdf.
 - Spettro in terzi d'ottava da 31,5 Hz a 16 kHz e spettrogramma
 - Spettro FFT con righe ogni 2,9 Hz, media, tenuta dei massimi, cursore ed elenco dei toni principali
 - Avviso di soglia silenzioso, a schermo o con notifica, con numero e durata dei superamenti
+- Limite dell'evento: Leq degli ultimi 1–60 minuti con margine e previsione, colori legati al limite
+- Differenza tra regia e pubblico, misurata con un rumore rosa o scritta a mano, separata per A e C
 - Dose NIOSH e OSHA, LEX,8h
 - Tempo di riverbero (RT60) per ottave da 125 Hz a 8 kHz, con media di più misure e curva di decadimento
 - Generatore di rumore rosa e bianco, toni e sweep, sul canale sinistro, destro o entrambi
