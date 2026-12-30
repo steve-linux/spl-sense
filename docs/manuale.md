@@ -1,6 +1,6 @@
 # Manuale d'uso di SPL Sense
 
-Versione dell'app: **0.5.0** · Android 8 o successivo
+Versione dell'app: **0.5.1** · Android 8 o successivo
 
 **[Scarica il manuale in PDF](https://github.com/steve-linux/spl-sense/raw/main/docs/SPL-Sense-manuale.pdf)**
 
@@ -798,7 +798,7 @@ verificata** con un fonometro reale.
 
 ### Funzioni ancora da provare
 
-I test automatici passano, ma con segnali e display simulati. Al momento della versione 0.5.0 non risultano
+I test automatici passano, ma con segnali e display simulati. Al momento della versione 0.5.1 non risultano
 ancora provati su telefoni reali:
 
 - l'avviso di soglia, con notifica e vibrazione;

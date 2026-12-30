@@ -63,10 +63,8 @@ class SoundGenerator(private val context: Context) {
             audioManager.abandonAudioFocusRequest(focus)
             return
         }
-        ContextCompat.registerReceiver(
-            context, unplugged, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
-            ContextCompat.RECEIVER_NOT_EXPORTED,
-        )
+        // Only the system can send this. ContextCompat would need a permission left out of the manifest.
+        context.registerReceiver(unplugged, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
         val source = SignalGenerator(SAMPLE_RATE).also { it.settings = settings }
         generator = source
         mutablePlaying.value = true
