@@ -25,8 +25,8 @@ STYLE = """
 * { box-sizing: border-box; }
 body { margin: 0; font: 10.5pt/1.5 Barlow, sans-serif; color: #141d1e; }
 h1, h2, h3 { line-height: 1.2; font-weight: 600; break-after: avoid; }
-h1 { font-size: 27pt; margin: 0 0 10pt; }
-h1 img { width: 20mm; margin-bottom: 4mm; }
+h1 { display: flex; align-items: center; gap: 6mm; font-size: 27pt; margin: 0 0 10pt; }
+h1 img { width: 18mm; }
 h2 { font-size: 19pt; margin: 0 0 12pt; color: #00695e; break-before: page; clear: both; }
 #indice { break-before: auto; margin-top: 20pt; }
 h3 { font-size: 13.5pt; margin: 18pt 0 6pt; }
@@ -46,7 +46,7 @@ tr { break-inside: avoid; }
 td:first-child { min-width: 30mm; }
 img { display: block; max-width: 100%; }
 /* Le schermate stanno a destra e il testo che le spiega scorre accanto. */
-body > img { float: right; width: 48mm; margin: 2pt 0 10pt 8mm; border-radius: 2mm; }
+body > img { float: right; width: 48mm; margin: 2pt 0 10pt 8mm; border-radius: 2mm; border: .5pt solid #cbd8d8; }
 body > img[src*=storico] { width: 68mm; }
 body > img[src*=rapporto] { width: 74mm; border: .5pt solid #cbd8d8; }
 h3 { clear: both; }
