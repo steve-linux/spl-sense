@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
@@ -185,7 +186,12 @@ internal fun <T> Choice(
  * [marks] are numbered positions from 0 to 1.
  */
 @Composable
-fun Curve(values: List<Double>, capacity: Int, modifier: Modifier, marks: List<Float> = emptyList()) {
+fun Curve(
+    values: List<Double>, capacity: Int, modifier: Modifier,
+    marks: List<Float> = emptyList(), photos: List<Float> = emptyList(),
+) {
+    val photoLabels = photos.indices.map { stringResource(R.string.photo_mark, it + 1) }
+    val photoStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.primary)
     val line = MaterialTheme.colorScheme.primary
     val grid = MaterialTheme.colorScheme.outlineVariant
     val measurer = rememberTextMeasurer()
@@ -206,12 +212,21 @@ fun Curve(values: List<Double>, capacity: Int, modifier: Modifier, marks: List<F
         values.forEachIndexed { i, db ->
             if (i == 0) path.moveTo(start, y(db)) else path.lineTo(start + i * step, y(db))
         }
+        val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))
         drawPath(path, line, style = Stroke(2.dp.toPx(), join = StrokeJoin.Round))
         marks.forEachIndexed { i, position ->
             val x = left + (size.width - left) * position.coerceIn(0f, 1f)
             val text = measurer.measure("${i + 1}", style)
             drawLine(style.color, Offset(x, text.size.height.toFloat()), Offset(x, size.height), 1.dp.toPx())
             drawText(text, topLeft = Offset((x - text.size.width / 2).coerceAtMost(size.width - text.size.width), 0f))
+        }
+        // Notes are labelled at the top, photos at the bottom.
+        photos.forEachIndexed { i, position ->
+            val x = left + (size.width - left) * position.coerceIn(0f, 1f)
+            val text = measurer.measure(photoLabels[i], photoStyle)
+            val top = size.height - text.size.height
+            drawLine(photoStyle.color, Offset(x, 0f), Offset(x, top), 1.dp.toPx(), pathEffect = dash)
+            drawText(text, topLeft = Offset((x - text.size.width / 2).coerceAtMost(size.width - text.size.width), top))
         }
     }
 }

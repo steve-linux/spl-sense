@@ -2,12 +2,15 @@ package io.github.stevelinux.splsense
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import androidx.core.content.FileProvider
+import androidx.core.graphics.scale
 import io.github.stevelinux.splsense.core.AlertStatus
 import io.github.stevelinux.splsense.core.DayScheme
 import io.github.stevelinux.splsense.core.Marker
 import io.github.stevelinux.splsense.core.Kml
 import io.github.stevelinux.splsense.core.LevelStep
+import io.github.stevelinux.splsense.core.PhotoMark
 import io.github.stevelinux.splsense.core.Place
 import io.github.stevelinux.splsense.core.SecondRecord
 import io.github.stevelinux.splsense.core.SessionCsv
@@ -21,9 +24,13 @@ import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
-data class SavedSession(val file: File, val summary: SessionSummary)
+/** A copy of a picture in the gallery, kept with the session it belongs to. */
+data class SessionPhoto(val file: File, val second: Int, val automatic: Boolean)
+
+data class SavedSession(val file: File, val summary: SessionSummary, val photos: List<SessionPhoto> = emptyList())
 
 /** Sessions as CSV files in private storage. */
 class SessionStore(private val context: Context) {
@@ -33,11 +40,54 @@ class SessionStore(private val context: Context) {
     @Volatile
     private var active: File? = null
 
+    private fun sessionFile(startedAtMillis: Long): File {
+        val name = SimpleDateFormat("yyyyMMdd-HHmmss-SSS", Locale.ROOT).format(Date(startedAtMillis))
+        return File(directory, "spl-sense-$name.csv")
+    }
+
+    private fun photoDirectory(session: File) = File(context.filesDir, "photos/${session.nameWithoutExtension}")
+
     fun open(info: SessionInfo): Writer {
-        val name = SimpleDateFormat("yyyyMMdd-HHmmss-SSS", Locale.ROOT).format(Date(info.startedAtMillis))
-        val file = File(directory, "spl-sense-$name.csv")
+        val file = sessionFile(info.startedAtMillis)
         active = file
-        return Writer(file, info)
+        return Writer(file, info, photoDirectory(file))
+    }
+
+    /**
+     * Keeps a smaller copy of [picture] with the session that began at
+     * [startedAtMillis], running or not. Returns false if that session is gone
+     * or the copy cannot be written. Call it off the main thread.
+     */
+    fun addPhoto(startedAtMillis: Long, second: Int, automatic: Boolean, picture: Bitmap): Boolean = synchronized(FILES) {
+        val session = sessionFile(startedAtMillis)
+        if (!session.exists()) return false
+        val folder = photoDirectory(session)
+        val file = File(folder, "$second-${UUID.randomUUID().toString().take(8)}.jpg")
+        try {
+            folder.mkdirs()
+            val scale = PHOTO_SIZE / maxOf(picture.width, picture.height).toFloat()
+            val small = if (scale >= 1) picture
+            else picture.scale((picture.width * scale).toInt().coerceAtLeast(1), (picture.height * scale).toInt().coerceAtLeast(1))
+            file.outputStream().use { if (!small.compress(Bitmap.CompressFormat.JPEG, 85, it)) throw IOException("Photo not written") }
+            session.appendText(SessionCsv.photo(PhotoMark(second, automatic, file.name)))
+            summaries.remove(session)
+            true
+        } catch (_: IOException) {
+            file.delete()
+            false
+        }
+    }
+
+    /** Takes a picture out of a closed session; the one in the gallery stays. */
+    fun removePhoto(session: SavedSession, photo: SessionPhoto) = synchronized(FILES) {
+        try {
+            val rest = session.file.readLines().filterNot { it.startsWith("# photo=") && it.endsWith(";" + photo.file.name) }
+            session.file.writeText(rest.joinToString("\n", postfix = "\n"))
+        } catch (_: IOException) {
+            // Without its file the picture is no longer shown anyway.
+        }
+        photo.file.delete()
+        summaries.remove(session.file)
     }
 
     fun closeActive() {
@@ -54,7 +104,13 @@ class SessionStore(private val context: Context) {
             try {
                 val summary = summaries[file]
                     ?: file.useLines { SessionCsv.summarize(it) }?.also { summaries[file] = it }
-                summary?.let { SavedSession(file, it) }
+                summary?.let {
+                    val folder = photoDirectory(file)
+                    // The copies are missing if the session was restored from a backup.
+                    val photos = it.photos.map { p -> SessionPhoto(File(folder, p.file), p.second, p.automatic) }
+                        .filter { photo -> photo.file.exists() }.sortedBy(SessionPhoto::second)
+                    SavedSession(file, it, photos)
+                }
             } catch (_: IOException) {
                 null
             }
@@ -62,6 +118,7 @@ class SessionStore(private val context: Context) {
 
     fun delete(session: SavedSession) {
         session.file.delete()
+        photoDirectory(session.file).deleteRecursively()
         summaries.remove(session.file)
     }
 
@@ -69,11 +126,13 @@ class SessionStore(private val context: Context) {
 
     /** Creates the report; call it off the main thread. */
     @Throws(IOException::class)
-    fun shareReport(session: SavedSession, note: String, scheme: DayScheme): Intent {
+    fun shareReport(session: SavedSession, note: String, scheme: DayScheme, withPhotos: Boolean): Intent {
         val file = File(reports(), session.file.nameWithoutExtension + ".pdf")
-        ReportPdf(context, session.summary, note, scheme).write(file)
+        ReportPdf(context, session.summary, note, scheme, if (withPhotos) session.photos else emptyList()).write(file)
         return share(file, "application/pdf")
     }
+
+    fun sharePhoto(photo: SessionPhoto): Intent = share(photo.file, "image/jpeg")
 
     /** Every session with a position, for a map program; call it off the main thread. */
     @Throws(IOException::class)
@@ -116,7 +175,7 @@ class SessionStore(private val context: Context) {
     }
 
     /** Appends rows as they are measured; the file appears with the first one. */
-    class Writer(private val file: File, private val info: SessionInfo) {
+    class Writer(private val file: File, private val info: SessionInfo, private val photos: File) {
         private var started = false
 
         fun append(record: SecondRecord) {
@@ -136,7 +195,7 @@ class SessionStore(private val context: Context) {
         fun locate(place: Place) = addLine(SessionCsv.place(place))
 
         /** The user turned the position off while measuring. */
-        fun forgetPlace() {
+        fun forgetPlace() = synchronized(FILES) {
             try {
                 val rest = file.readLines().filterNot { it.startsWith(SessionCsv.PLACE) }
                 file.writeText(rest.joinToString("\n", postfix = "\n"))
@@ -163,8 +222,15 @@ class SessionStore(private val context: Context) {
             }
         }
 
-        fun discard() {
+        fun discard() = synchronized(FILES) {
             file.delete()
+            photos.deleteRecursively()
         }
+    }
+
+    private companion object {
+        /** Held while a session file is rewritten or gets a picture. */
+        val FILES = Any()
+        const val PHOTO_SIZE = 1600
     }
 }

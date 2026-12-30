@@ -64,6 +64,8 @@ data class InputOption(val key: String, val name: String?)
 data class MeterState(
     val running: Boolean = false,
     val failed: Boolean = false,
+    /** Start of the session being measured, which identifies it in the store. */
+    val startedAtMillis: Long? = null,
     val microphone: Microphone? = null,
     val snapshot: Snapshot? = null,
     val spectrum: SpectrumFrame? = null,
@@ -310,6 +312,7 @@ class MeterEngine(
             if (finished != null) capture = null
             mutableState.update {
                 it.copy(
+                    startedAtMillis = session.startedAt,
                     microphone = session.microphone,
                     snapshot = snapshot,
                     spectrum = session.spectrum,
@@ -340,7 +343,7 @@ class MeterEngine(
         var spectrum: SpectrumFrame? = null
             private set
         val markers = ArrayList<Marker>()
-        private val startedAt = System.currentTimeMillis()
+        val startedAt = System.currentTimeMillis()
         private val hourly = HourlyLevels(startedAt, ZoneId.systemDefault())
         private var savedPlace: Place? = null
         var hourlyState: HourlyState? = null

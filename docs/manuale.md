@@ -1,6 +1,6 @@
 # Manuale d'uso di SPL Sense
 
-Versione dell'app: **0.5.1** · Android 8 o successivo
+Versione dell'app: **0.6.0** · Android 8 o successivo
 
 **[Scarica il manuale in PDF](https://github.com/steve-linux/spl-sense/raw/main/docs/SPL-Sense-manuale.pdf)**
 
@@ -49,7 +49,9 @@ Ogni voce porta alla sezione corrispondente, e a fine capitolo trovi il link per
    - [Impostare l'avviso](#impostare-lavviso)
    - [Come conta i superamenti](#come-conta-i-superamenti)
 5. [Foto e video con il livello](#5-foto-e-video-con-il-livello)
+   - [Scegliere i riquadri](#scegliere-i-riquadri)
    - [Scattare una foto](#scattare-una-foto)
+   - [Foto automatica](#foto-automatica)
    - [Registrare un video](#registrare-un-video)
 6. [Scheda Spettro](#6-scheda-spettro)
    - [Frequenza dominante](#frequenza-dominante)
@@ -71,6 +73,7 @@ Ogni voce porta alla sezione corrispondente, e a fine capitolo trovi il link per
    - [Correggere per bande](#correggere-per-bande)
 9. [Storico, PDF e CSV](#9-storico-pdf-e-csv)
    - [Le sessioni salvate](#le-sessioni-salvate)
+   - [Foto della misura](#foto-della-misura)
    - [Rapporto PDF](#rapporto-pdf)
    - [Confrontare due misure](#confrontare-due-misure)
    - [Esportare in CSV](#esportare-in-csv)
@@ -341,8 +344,9 @@ fermi la misura, i conteggi compaiono anche nel [rapporto PDF](#rapporto-pdf).
 
 Servono a documentare un rumore: nell'immagine si vedono insieme la sorgente, il livello e l'ora.
 
-In basso a sinistra vengono scritti il livello nella ponderazione scelta, Leq, massimo, data e ora. Se il
-microfono non è calibrato compare anche **non calibrata**.
+In basso a sinistra vengono scritti il livello nella ponderazione scelta, Leq, massimo, data e ora. Puoi
+[aggiungere o togliere riquadri](#scegliere-i-riquadri). Se il microfono non è calibrato compare sempre **non
+calibrata**.
 
 Prima di iniziare:
 
@@ -351,14 +355,51 @@ Prima di iniziare:
 3. Premi **Foto o video con il livello** e, la prima volta, consenti la fotocamera.
 4. Se vedi **Avvia**, premilo: i pulsanti di foto e video compaiono solo con una misura in corso.
 
+### Scegliere i riquadri
+
+<img src="manuale/riquadri.webp" width="300" alt="La scelta dei riquadri: Leq e massimo, picco C, durata, data e ora, soglia, ultimi 60 secondi, spettro, testo libero, posizione e foto automatica">
+
+Premi **Riquadri** in alto a destra. Il livello c'è sempre, il resto lo scegli tu e l'app se lo ricorda:
+
+- **Leq e massimo**, **Picco C**, **Durata**, **Data e ora**;
+- **Soglia**: se l'[avviso di soglia](#4-avviso-di-soglia) è acceso, scrive la soglia e il numero di superamenti.
+  Il livello diventa rosso quando il valore in dBA raggiunge la soglia, anche per un istante;
+- **Ultimi 60 secondi**: il grafico dell'ultimo minuto, con la soglia tratteggiata se guardi i dBA;
+- **Spettro**: le barre in terzi d'ottava.
+
+In **Testo sull'immagine** puoi scrivere fino a 100 caratteri, per esempio "Sala prove, porta chiusa". Il testo
+resta anche per le foto successive: ricordati di cambiarlo.
+
+**Scrivi la posizione sull'immagine** è spento. Se lo accendi, l'app
+[salva la posizione](#salvare-la-posizione) anche con la misura. Chi riceve la foto vede dove l'hai scattata.
+
 ### Scattare una foto
 
-Inquadra e premi **Scatta foto**. Quando compare **Salvato nella galleria** puoi premere **Condividi**.
+<img src="manuale/foto.webp" width="420" alt="Esempio di foto con tutti i riquadri: livello in rosso, testo, valori, posizione, grafico dell'ultimo minuto e spettro">
+
+Inquadra e premi **Scatta foto**. Quando compare **Salvata nella galleria e nella misura** puoi premere
+**Condividi**.
+
+Ogni foto resta collegata alla misura in corso: la ritrovi [nello storico](#foto-della-misura), nel punto giusto
+del grafico, e nel rapporto PDF. Se compare solo **Salvato nella galleria**, la foto non è stata collegata:
+succede, per esempio, nel primo secondo di misura.
+
+### Foto automatica
+
+In **Riquadri** accendi **Foto automatica oltre la soglia**. L'app scatta quando il livello resta oltre la soglia
+per il tempo scelto nell'avviso, che si accende insieme e si regola lì sotto.
+
+- La schermata della fotocamera deve restare aperta: lo schermo non si spegne da solo. Per misure lunghe collega il
+  caricatore.
+- C'è una foto per ogni superamento, a distanza di almeno 10 secondi e al massimo 50.
+- Durante un video non scatta.
+- Si spegne quando chiudi la fotocamera, così non scatta quando non te lo aspetti.
 
 ### Registrare un video
 
-Premi **Registra video**, poi **Ferma video**. Il livello nel video cambia in tempo reale.
+Premi **Registra video**, poi **Ferma video**. Il livello e i riquadri nel video cambiano in tempo reale.
 
+- I video sono solo nella galleria: non compaiono nello storico.
 - I video sono **senza audio**, per non disturbare la misura.
 - Se esci dall'app durante la ripresa, il video finisce in quel punto e viene salvato.
 - Se **Registra video** non compare, il telefono non riesce a gestire foto e video insieme. Le foto
@@ -624,7 +665,17 @@ Nello storico i livelli sono sempre questi, anche se durante la misura guardavi 
 I dati vengono scritti ogni secondo: se il telefono si spegne, la parte già misurata resta. In quel caso
 mancano solo lo spettro medio e i conteggi dell'avviso.
 
-**Elimina** cancella la sessione dopo una conferma. Non si può recuperare.
+**Elimina** cancella la sessione dopo una conferma. Non si può recuperare. Le foto nella galleria restano.
+
+### Foto della misura
+
+<img src="manuale/foto-storico.webp" width="300" alt="Una sessione nello storico con due foto, segnate F1 e F2 anche sul grafico">
+
+Le foto scattate durante la misura compaiono sotto il grafico, dove sono segnate con **F1**, **F2** e così via.
+Tocca una foto per vederla intera, condividerla o toglierla dalla misura.
+
+L'app ne tiene una copia ridotta: se cancelli la foto dalla galleria, qui resta, e viceversa. Le copie non entrano
+nel backup online di Android, perché occuperebbero troppo spazio.
 
 ### Rapporto PDF
 
@@ -641,6 +692,9 @@ l'avviso di soglia.
 
 Trovi anche le note, la posizione se l'hai salvata e, per le misure di almeno tre ore, i livelli di
 [giorno, sera e notte](#giorno-e-notte). Se le note sono molte, continuano nelle pagine successive.
+
+Le foto occupano le ultime pagine, sei per pagina e al massimo 24. Se non le vuoi, spegni **Includi le foto** prima
+di creare il rapporto.
 
 Nel PDF L10, L50 e L90 sono calcolati dai valori medi di ogni secondo. Possono quindi differire un po' da
 quelli visti in **Misura**, calcolati dieci volte al secondo.
@@ -674,7 +728,8 @@ second,LAeq_1s,LAFmax,LCpeak
 ```
 
 In fondo, altre righe con `#` riportano lo spettro medio e, se era acceso, l'avviso di soglia. Le note
-(`# marker=secondo;testo`) e la posizione (`# place=latitudine;longitudine;precisione in metri`) stanno tra le righe
+(`# marker=secondo;testo`), le foto (`# photo=secondo;manual o auto;nome del file`) e la posizione
+(`# place=latitudine;longitudine;precisione in metri`) stanno tra le righe
 dei dati, nel punto in cui sono state salvate.
 
 | Colonna | Significato |
@@ -795,14 +850,16 @@ verificata** con un fonometro reale.
 
 ### Funzioni ancora da provare
 
-I test automatici passano, ma con segnali e display simulati. Al momento della versione 0.5.1 non risultano
+I test automatici passano, ma con segnali e display simulati. Al momento della versione 0.6.0 non risultano
 ancora provati su telefoni reali:
 
 - l'avviso di soglia, con notifica e vibrazione;
 - la taratura automatica con la fotocamera;
 - i microfoni USB;
 - il tempo di riverbero, il generatore, la piantina e la posizione;
-- le misure lunghe molte ore a schermo spento.
+- le misure lunghe molte ore a schermo spento;
+- i riquadri scelti da te, le foto collegate alla misura e la foto automatica. Foto e video con il solo livello,
+  invece, sono già stati provati.
 
 Se le provi, [segnala com'è andata](https://github.com/steve-linux/spl-sense/issues), indicando modello del
 telefono e versione di Android.
@@ -814,7 +871,7 @@ telefono e versione di Android.
 - La posizione viene salvata solo se accendi l'opzione, e si può spegnere in ogni momento.
 - Storico, piantine e calibrazione restano nella memoria privata dell'app. PDF, CSV, foto e video escono dal telefono solo
   se li condividi tu o se un'altra app, come quella della galleria, li sincronizza.
-- Se il backup di Android è attivo, può includere lo storico, comprese le posizioni salvate, e le piantine. La calibrazione è esclusa, perché vale solo per
+- Se il backup di Android è attivo, può includere lo storico, comprese le posizioni salvate, e le piantine, ma non le foto. La calibrazione è esclusa, perché vale solo per
   quel telefono.
 
 [↑ Torna all'indice](#indice)

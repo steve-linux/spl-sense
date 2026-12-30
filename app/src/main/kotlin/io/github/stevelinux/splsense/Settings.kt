@@ -65,6 +65,22 @@ class Settings(context: Context) {
         get() = screen.getBoolean("save_place", false)
         set(value) = screen.edit { putBoolean("save_place", value) }
 
+    var overlay: OverlayOptions
+        get() {
+            val default = OverlayOptions()
+            return OverlayOptions(
+                items = screen.getStringSet("overlay", null)
+                    ?.mapNotNull { name -> OverlayItem.entries.find { it.name == name } }?.toSet() ?: default.items,
+                note = screen.getString("overlay_note", null).orEmpty(),
+                place = screen.getBoolean("overlay_place", default.place),
+            )
+        }
+        set(value) = screen.edit {
+            putStringSet("overlay", value.items.mapTo(HashSet()) { it.name })
+            putString("overlay_note", value.note)
+            putBoolean("overlay_place", value.place)
+        }
+
     /** Input chosen by the user, or null to follow the system. */
     var inputKey: String?
         get() = screen.getString("input", null)

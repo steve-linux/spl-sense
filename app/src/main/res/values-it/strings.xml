@@ -276,4 +276,29 @@
         <item quantity="many">%d punti</item>
         <item quantity="other">%d punti</item>
     </plurals>
+    <string name="camera_options">Riquadri</string>
+    <string name="camera_kept">Salvata nella galleria e nella misura</string>
+    <string name="overlay_title">Che cosa mostrare</string>
+    <string name="overlay_intro">Il livello c\'è sempre. Le scelte valgono per foto e video.</string>
+    <string name="overlay_stats">Leq e massimo</string>
+    <string name="overlay_date">Data e ora</string>
+    <string name="overlay_alert">Soglia</string>
+    <string name="overlay_bands">Spettro</string>
+    <string name="overlay_note">Testo sull\'immagine (facoltativo)</string>
+    <string name="overlay_note_example">Sala prove, porta chiusa</string>
+    <string name="overlay_place">Scrivi la posizione sull\'immagine</string>
+    <string name="overlay_place_note">Accende anche il salvataggio della posizione con la misura. Chi riceve la foto vedrà dove l\'hai scattata.</string>
+    <string name="overlay_threshold">Soglia %1$d dBA, superamenti: %2$d</string>
+    <string name="overlay_above">Oltre %1$d dBA, superamenti: %2$d</string>
+    <string name="auto_photo">Foto automatica oltre la soglia</string>
+    <string name="auto_photo_note">Una foto per ogni superamento, a distanza di almeno 10 secondi e al massimo 50. Funziona con questa schermata aperta, non durante un video, e si spegne quando la chiudi.</string>
+    <string name="auto_photo_on">Foto automatica: oltre %1$d dBA per %2$d s</string>
+    <string name="photo_mark">F%1$d</string>
+    <string name="photo_description">Foto %1$d della misura</string>
+    <string name="photo_automatic">automatica</string>
+    <string name="photo_remove">Togli dalla misura</string>
+    <string name="report_photos">Includi le foto</string>
+    <string name="report_photos_title">Foto</string>
+    <string name="report_photos_more">Altre foto rimaste nello storico: %1$d</string>
+    <string name="delete_photos">Le foto nella galleria restano.</string>
 </resources>

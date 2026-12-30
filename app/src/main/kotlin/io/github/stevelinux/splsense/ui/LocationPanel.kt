@@ -26,8 +26,7 @@ import kotlin.math.roundToInt
 fun LocationPanel(enabled: Boolean, state: MeterState, onChange: (Boolean) -> Unit) {
     val context = LocalContext.current
     var refused by remember { mutableStateOf(false) }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-        val granted = result.values.any { it }
+    val request = rememberPlaceRequest { granted ->
         refused = !granted
         if (granted) onChange(true)
     }
@@ -37,7 +36,7 @@ fun LocationPanel(enabled: Boolean, state: MeterState, onChange: (Boolean) -> Un
     Panel(stringResource(R.string.place_title)) {
         Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SwitchRow(stringResource(R.string.place_enable), active) {
-                if (it && !LocationFinder.isAllowed(context)) launcher.launch(LocationFinder.PERMISSIONS) else onChange(it)
+                if (it) request() else onChange(false)
             }
             if (refused) Text(stringResource(R.string.place_refused), color = MaterialTheme.colorScheme.error)
             if (active && state.running) {
@@ -53,4 +52,14 @@ fun LocationPanel(enabled: Boolean, state: MeterState, onChange: (Boolean) -> Un
             )
         }
     }
+}
+
+/** Asks for the permission if it is missing, and tells [onResult] whether it is there. */
+@Composable
+internal fun rememberPlaceRequest(onResult: (Boolean) -> Unit): () -> Unit {
+    val context = LocalContext.current
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        onResult(result.values.any { it })
+    }
+    return { if (LocationFinder.isAllowed(context)) onResult(true) else launcher.launch(LocationFinder.PERMISSIONS) }
 }

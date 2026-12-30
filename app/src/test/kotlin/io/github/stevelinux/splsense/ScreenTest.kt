@@ -50,6 +50,10 @@ import io.github.stevelinux.splsense.core.SpectrumAnalyzer
 import io.github.stevelinux.splsense.core.SpectrumFrame
 import io.github.stevelinux.splsense.core.Weighting
 import io.github.stevelinux.splsense.ui.AutoCalibration
+import io.github.stevelinux.splsense.ui.AutoPhotoLimiter
+import io.github.stevelinux.splsense.ui.OverlayOptionsPanel
+import io.github.stevelinux.splsense.ui.loadPicture
+import io.github.stevelinux.splsense.ui.overlayText
 import io.github.stevelinux.splsense.ui.AutoCalibrationContent
 import io.github.stevelinux.splsense.ui.CalibrationScreen
 import io.github.stevelinux.splsense.ui.CameraScreen
@@ -234,9 +238,113 @@ class ScreenTest {
 
     @Test
     fun cameraAsksForPermission() {
-        show { CameraScreen(MeterState(), Weighting.A, Speed.FAST, {}, {}) }
+        show {
+            CameraScreen(
+                MeterState(), Weighting.A, Speed.FAST, {}, {}, OverlayOptions(), {}, AlertSettings(), {},
+                app.meter.alerts, false, {}, { _, _, _, _ -> false },
+            )
+        }
         compose.onNodeWithText("Serve la fotocamera").assertIsDisplayed()
         save("camera-permission")
+    }
+
+    @Test
+    @Config(qualifiers = "+w400dp-h1500dp")
+    fun overlayOptions() {
+        val state = measured(94.0).copy(alert = AlertStatus(AlertRule(75, 1), events = 2))
+        var options by mutableStateOf(OverlayOptions())
+        var alert by mutableStateOf(AlertSettings())
+        var automatic by mutableStateOf(false)
+        show { OverlayOptionsPanel(state, options, { options = it }, false, {}, automatic, { automatic = it }, alert) { alert = it } }
+        compose.onNodeWithText("Spettro").performClick()
+        compose.onNodeWithText("Leq e massimo").performClick()
+        assertEquals(setOf(OverlayItem.DATE, OverlayItem.ALERT, OverlayItem.BANDS), options.items)
+        // An automatic photo needs the alert, so it is turned on as well.
+        compose.onNodeWithText("Foto automatica oltre la soglia").performScrollTo().performClick()
+        assertTrue(automatic && alert.enabled)
+        options = options.copy(note = "Sala prove, porta chiusa")
+        app.settings.overlay = options
+        assertEquals(options, Settings(app).overlay)
+        save("overlay-options")
+    }
+
+    @Test
+    fun overlayOnPhotos() {
+        val alert = AlertStatus(AlertRule(75, 5), active = true, events = 3)
+        val state = measured(112.0).copy(alert = alert, place = Place(45.464211, 9.191383, 8.0))
+        val all = OverlayOptions(OverlayItem.entries.toSet(), "Sala prove, porta chiusa", place = true)
+        val full = overlayText(app, state, Weighting.A, Speed.FAST, all)
+        assertTrue(full.warning)
+        assertTrue(!overlayText(app, state.copy(alert = AlertStatus(AlertRule(85, 5))), Weighting.A, Speed.FAST, all).warning)
+        assertEquals("Sala prove, porta chiusa", full.details.first())
+        assertTrue("45.46421, 9.19138 (±8 m)" in full.details)
+        assertEquals(2, full.charts.size)
+        write(shot(1080, 1920, full), "photo-tall")
+        write(shot(1920, 1080, full), "photo-wide")
+        val long = overlayText(app, state, Weighting.C, Speed.SLOW, OverlayOptions(note = "Prova con un testo molto lungo ".repeat(5).take(100)))
+        write(shot(1080, 1920, long), "photo-note")
+
+        // Without the option the coordinates never reach the picture.
+        val plain = overlayText(app, state, Weighting.A, Speed.FAST, all.copy(items = emptySet(), note = "", place = false))
+        assertEquals(emptyList<String>(), plain.details)
+        assertTrue(!plain.warning && plain.charts.isEmpty())
+    }
+
+    @Test
+    fun photosInHistory() {
+        val start = 1_798_270_000_000
+        val writer = app.sessions.open(SessionInfo(start, "UNPROCESSED", "built-in", 130.0, true))
+        assertTrue("no file yet", !app.sessions.addPhoto(start, 0, false, shot(160, 90, overlay)))
+        LevelMeter(RATE, 100.0).process(noise(90)).forEach(writer::append)
+        writer.mark(Marker(21, "Passa un camion"))
+        assertTrue(app.sessions.addPhoto(start, 12, false, shot(1080, 1920, overlay)))
+        writer.forgetPlace()
+        writer.finish(SpectrumAnalyzer.LABELS.indices.map { 40.0 - it / 2 }, null)
+        app.sessions.closeActive()
+        assertEquals(1, app.sessions.list().single().photos.size)
+        // A slow photo may arrive after the end.
+        assertTrue(app.sessions.addPhoto(start, 64, true, shot(1920, 1080, overlay)))
+        val session = app.sessions.list().single()
+        assertEquals(listOf(12 to false, 64 to true), session.photos.map { it.second to it.automatic })
+        assertEquals(1600, maxOf(loadPicture(session.photos[0].file, 1600)!!.width, loadPicture(session.photos[0].file, 1600)!!.height))
+
+        show { HistoryScreen(app.sessions, running = false, DayScheme.ITALY) }
+        compose.waitUntil(5000) {
+            compose.onAllNodes(androidx.compose.ui.test.hasContentDescription("Foto 2 della misura")).fetchSemanticsNodes().isNotEmpty()
+        }
+        save("history-photos")
+        val report = ReportPdf(compose.activity, session.summary, "", DayScheme.ITALY, session.photos)
+        fun page(draw: (Canvas) -> Unit) = Bitmap.createBitmap(ReportPdf.WIDTH * 2, ReportPdf.HEIGHT * 2, Bitmap.Config.ARGB_8888)
+            .also { draw(Canvas(it).apply { scale(2f, 2f) }) }
+        write(page { report.draw(it) }, "report-photo-marks")
+        write(page { assertEquals(2, report.drawPhotos(it, 0)) }, "report-photos")
+
+        app.sessions.removePhoto(session, session.photos[0])
+        val rest = app.sessions.list().single()
+        assertEquals(listOf(64), rest.photos.map { it.second })
+        assertEquals(session.summary.copy(photos = rest.summary.photos, hourly = rest.summary.hourly), rest.summary)
+        app.sessions.delete(rest)
+        assertTrue(!rest.photos.single().file.exists())
+        assertTrue("session is gone", !app.sessions.addPhoto(start, 70, false, shot(160, 90, overlay)))
+    }
+
+    @Test
+    fun `automatic photos are spaced out and limited`() {
+        val limiter = AutoPhotoLimiter()
+        assertTrue(limiter.allows(500))
+        assertTrue(!limiter.allows(10_400))
+        assertEquals(49, (1..100).count { limiter.allows(500 + it * 10_000L) })
+    }
+
+    private val overlay = OverlayText("86,4", "dBA", listOf("Leq 81,0  Max 92,3"), warning = true)
+
+    /** A made-up street scene with the overlay on top. */
+    private fun shot(width: Int, height: Int, text: OverlayText) = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also {
+        val canvas = Canvas(it)
+        canvas.drawColor(android.graphics.Color.rgb(120, 160, 190))
+        val paint = android.graphics.Paint().apply { color = android.graphics.Color.rgb(95, 100, 105) }
+        canvas.drawRect(0f, height * 0.6f, width.toFloat(), height.toFloat(), paint)
+        LevelOverlay().draw(canvas, width, height, text)
     }
 
     @Test

@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.text.Layout
@@ -16,17 +17,19 @@ import io.github.stevelinux.splsense.core.SpectrumAnalyzer
 import io.github.stevelinux.splsense.core.dailyExposure
 import io.github.stevelinux.splsense.ui.db
 import io.github.stevelinux.splsense.ui.duration
+import io.github.stevelinux.splsense.ui.loadPicture
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
 
-/** A4 report of a saved session: one page, more only if there are many notes. */
+/** A4 report of a saved session: one page, more only for many notes or for photos. */
 class ReportPdf(
     private val context: Context,
     private val summary: SessionSummary,
     private val note: String,
     private val scheme: DayScheme,
+    private val photos: List<SessionPhoto> = emptyList(),
 ) {
     private val text = TextPaint(Paint.ANTI_ALIAS_FLAG)
     private val shape = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -42,6 +45,12 @@ class ReportPdf(
                 document.finishPage(page)
                 number++
             } while (written < summary.markers.size)
+            var shown = 0
+            while (shown < minOf(photos.size, MAX_PHOTOS)) {
+                val page = document.startPage(PdfDocument.PageInfo.Builder(WIDTH, HEIGHT, number++).create())
+                shown = drawPhotos(page.canvas, shown)
+                document.finishPage(page)
+            }
             file.outputStream().use(document::writeTo)
         } finally {
             document.close()
@@ -133,6 +142,34 @@ class ReportPdf(
         return if (summary.markers.isEmpty()) 0 else canvas.markers(0, y + 26, footerTop - 10)
     }
 
+    /** Fills a page with photos from [first] on; returns the index of the next one. */
+    fun drawPhotos(canvas: Canvas, first: Int): Int {
+        val end = minOf(first + PHOTOS_PER_PAGE, photos.size, MAX_PHOTOS)
+        canvas.drawColor(Color.WHITE)
+        canvas.label(context.getString(R.string.report_photos_title), MARGIN, MARGIN + 18f, 11f, INK, bold = true)
+        val width = (RIGHT - MARGIN - PHOTO_GAP) / 2
+        val height = (HEIGHT - 2 * MARGIN - 34) / 3
+        for (i in first until end) {
+            val left = MARGIN + (i - first) % 2 * (width + PHOTO_GAP)
+            val top = MARGIN + 34 + (i - first) / 2 * height
+            val photo = photos[i]
+            val caption = context.getString(R.string.photo_mark, i + 1)
+            canvas.label(caption, left, top + 10, 10f, ACCENT, bold = true)
+            val how = if (photo.automatic) " · " + context.getString(R.string.photo_automatic) else ""
+            canvas.label(duration(photo.second) + how, left + 28, top + 10, 10f, MUTED)
+            // The document stores pixels almost uncompressed, so no more than needed.
+            val picture = loadPicture(photo.file, PHOTO_PIXELS) ?: continue
+            val scale = minOf(width / picture.width, (height - 32) / picture.height)
+            val box = RectF(left, top + 16, left + picture.width * scale, top + 16 + picture.height * scale)
+            canvas.drawBitmap(picture, null, box, Paint(Paint.FILTER_BITMAP_FLAG))
+        }
+        if (end == MAX_PHOTOS && photos.size > MAX_PHOTOS) {
+            val more = context.getString(R.string.report_photos_more, photos.size - MAX_PHOTOS)
+            canvas.label(more, MARGIN, HEIGHT - MARGIN + 12, 9f, MUTED)
+        }
+        return end
+    }
+
     /** Writes notes from [first] on until [bottom]; returns the index of the next one. */
     private fun Canvas.markers(first: Int, top: Float, bottom: Float): Int {
         var y = top
@@ -188,6 +225,12 @@ class ReportPdf(
             val x = PLOT_X + (RIGHT - PLOT_X) * (marker.second / summary.seconds.toFloat()).coerceAtMost(1f)
             drawLine(x, top, x, top + height, shape)
             label("${i + 1}", x, top - 2, 7f, MUTED, align = Paint.Align.CENTER)
+        }
+        shape.color = ACCENT
+        photos.forEachIndexed { i, photo ->
+            val x = PLOT_X + (RIGHT - PLOT_X) * (photo.second / summary.seconds.toFloat()).coerceAtMost(1f)
+            drawLine(x, top, x, top + height, shape)
+            label(context.getString(R.string.photo_mark, i + 1), x + 2, top + height - 3, 7f, ACCENT)
         }
         val bottom = top + height + 12
         label("00:00", PLOT_X, bottom, 8f, MUTED)
@@ -261,6 +304,10 @@ class ReportPdf(
         private const val RIGHT = WIDTH - MARGIN
         private const val FIELD_X = 180f
         private const val PLOT_X = 72f
+        private const val MAX_PHOTOS = 24
+        private const val PHOTOS_PER_PAGE = 6
+        private const val PHOTO_GAP = 16f
+        private const val PHOTO_PIXELS = 800
         private val INK = Color.rgb(20, 29, 30)
         private val MUTED = Color.rgb(90, 105, 107)
         private val ACCENT = Color.rgb(0, 105, 94)

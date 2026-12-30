@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
     <exclude domain="sharedpref" path="calibration.xml" />
+    <!-- Pictures would soon exceed the size limit and stop the whole backup. -->
+    <exclude domain="file" path="photos/" />
 </full-backup-content>

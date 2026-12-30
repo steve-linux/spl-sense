@@ -48,12 +48,13 @@ img { display: block; max-width: 100%; }
 /* Le schermate stanno a destra e il testo che le spiega scorre accanto. */
 body > img { float: right; width: 48mm; margin: 2pt 0 10pt 8mm; border-radius: 2mm; }
 body > img[src*=storico] { width: 68mm; }
+body > img[src$="foto.webp"] { width: 80mm; }
 body > img[src*=rapporto] { width: 74mm; border: .5pt solid #cbd8d8; }
 h3 { clear: both; }
 #misurare-in-cinque-passi { clear: none; }
 /* Sezioni che altrimenti si spezzerebbero o perderebbero la loro schermata. */
 #le-sei-visualizzazioni, #dose-ed-esposizione, #spettro-fft, #scrivendo-il-livello, #taratura-automatica,
-#verificare-il-risultato, #correggere-per-bande, #generatore-di-segnali, #piantina,
+#verificare-il-risultato, #correggere-per-bande, #scattare-una-foto, #rapporto-pdf, #generatore-di-segnali, #piantina,
 #confrontare-due-misure { break-before: page; margin-top: 0; }
 .table { display: flow-root; break-inside: avoid; }
 .table:has(img) table { table-layout: fixed; }

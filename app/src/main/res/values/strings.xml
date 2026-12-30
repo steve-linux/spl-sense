@@ -275,4 +275,29 @@
         <item quantity="one">%d point</item>
         <item quantity="other">%d points</item>
     </plurals>
+    <string name="camera_options">Overlay</string>
+    <string name="camera_kept">Saved to the gallery and with the measurement</string>
+    <string name="overlay_title">What to show</string>
+    <string name="overlay_intro">The level is always there. These choices apply to photos and videos.</string>
+    <string name="overlay_stats">Leq and maximum</string>
+    <string name="overlay_date">Date and time</string>
+    <string name="overlay_alert">Threshold</string>
+    <string name="overlay_bands">Spectrum</string>
+    <string name="overlay_note">Text on the picture (optional)</string>
+    <string name="overlay_note_example">Rehearsal room, door closed</string>
+    <string name="overlay_place">Write the position on the picture</string>
+    <string name="overlay_place_note">This also turns on saving the position with the measurement. Whoever gets the photo will see where it was taken.</string>
+    <string name="overlay_threshold">Threshold %1$d dBA, exceeded: %2$d</string>
+    <string name="overlay_above">Above %1$d dBA, exceeded: %2$d</string>
+    <string name="auto_photo">Automatic photo above the threshold</string>
+    <string name="auto_photo_note">One photo each time the threshold is exceeded, at least 10 seconds apart and 50 at most. It works while this screen is open, not during a video, and turns off when you close it.</string>
+    <string name="auto_photo_on">Automatic photo: above %1$d dBA for %2$d s</string>
+    <string name="photo_mark">P%1$d</string>
+    <string name="photo_description">Photo %1$d of the measurement</string>
+    <string name="photo_automatic">automatic</string>
+    <string name="photo_remove">Remove from measurement</string>
+    <string name="report_photos">Include the photos</string>
+    <string name="report_photos_title">Photos</string>
+    <string name="report_photos_more">More photos kept in the history: %1$d</string>
+    <string name="delete_photos">The photos in the gallery stay.</string>
 </resources>

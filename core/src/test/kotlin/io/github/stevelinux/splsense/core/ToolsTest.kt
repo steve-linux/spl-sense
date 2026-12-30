@@ -229,4 +229,12 @@ class PlacesTest {
         assertEquals(LevelStep.HIGH, Coverage.step(84.0, 91.0))
         assertEquals(LevelStep.MEDIUM, LevelStep.of(70.0))
     }
+
+    @Test
+    fun `photos are read back and a broken line is skipped`() {
+        val photos = listOf(PhotoMark(1, false, "1-ab.jpg"), PhotoMark(2, true, "2-cd.jpg"))
+        val lines = sequenceOf("0,60.0,61.0,70.0", "# photo=x", SessionCsv.photo(photos[0]).trim(), "1,60.0,61.0,70.0") +
+            SessionCsv.photo(photos[1]).trim()
+        assertEquals(photos, SessionCsv.summarize(lines)!!.photos)
+    }
 }

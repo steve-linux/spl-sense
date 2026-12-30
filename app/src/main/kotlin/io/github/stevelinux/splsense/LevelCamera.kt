@@ -132,23 +132,28 @@ class LevelCamera(private val context: Context) {
         }
     }
 
-    /** [onResult] runs on the main thread, with null on failure. */
-    fun takePhoto(onResult: (Uri?) -> Unit) {
-        val capture = photo ?: return onResult(null)
+    /**
+     * [keep] gets the finished picture on a background thread and tells whether
+     * it was kept; [onResult] runs on the main thread, with null on failure.
+     */
+    fun takePhoto(keep: (Bitmap) -> Boolean, onResult: (Uri?, Boolean) -> Unit) {
+        val capture = photo ?: return onResult(null, false)
         val shown = overlay
         capture.takePicture(
             photoThread,
             object : ImageCapture.OnImageCapturedCallback() {
                 override fun onCaptureSuccess(image: ImageProxy) {
+                    val picture = image.use(::upright).also { stamp(it, shown) }
                     val uri = try {
-                        MediaSaver.savePhoto(context, image.use(::upright).also { stamp(it, shown) })
+                        MediaSaver.savePhoto(context, picture)
                     } catch (_: IOException) {
                         null
                     }
-                    main.execute { onResult(uri) }
+                    val kept = uri != null && keep(picture)
+                    main.execute { onResult(uri, kept) }
                 }
 
-                override fun onError(exception: ImageCaptureException) = main.execute { onResult(null) }
+                override fun onError(exception: ImageCaptureException) = main.execute { onResult(null, false) }
             },
         )
     }

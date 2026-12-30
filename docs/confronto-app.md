@@ -49,6 +49,11 @@ su App Store 5,99 $ al mese o 49,99 $ all'anno (ottobre 2026).
 - Monitoraggio lungo con Lden, note durante la misura e confronto tra due sessioni
 - Posizione facoltativa senza Internet e correzione per terzi d'ottava
 
+## Aggiunte nella versione 0.6
+
+- Riquadri a scelta su foto e video: grafico, spettro, soglia, testo e posizione
+- Foto collegate alla misura e foto automatica al superamento della soglia
+
 ## Non ancora incluse
 
 - Ponderazioni B e ITU-R 468
