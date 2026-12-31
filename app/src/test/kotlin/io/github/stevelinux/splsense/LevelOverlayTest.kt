@@ -15,7 +15,9 @@ import kotlin.math.abs
 
 @RunWith(AndroidJUnit4::class)
 class LevelOverlayTest {
-    private val text = OverlayText("72,4", "dBA", listOf("Leq 70,1  Max 81,3", "SPL Sense  26/12/26, 08:15:00"))
+    private val text = OverlayText("72,4", "dBA", listOf("Leq 70,1  Max 81,3", "SPL Sense  26/12/26, 08:15:00"),
+        warning = true, charts = listOf(OverlayChart("Prova", List(300) { 50.0 + it / 10 }, 600, limit = 70.0)),
+    )
 
     /** A camera buffer turned the way CameraX shows it must equal the picture drawn upright. */
     @Test

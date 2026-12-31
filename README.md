@@ -25,6 +25,8 @@ Il PDF si rigenera dopo ogni modifica del manuale con `python3 docs/manuale/pdf.
 - Spettro in terzi d'ottava da 31,5 Hz a 16 kHz e spettrogramma
 - Spettro FFT con righe ogni 2,9 Hz, media, tenuta dei massimi, cursore ed elenco dei toni principali
 - Avviso di soglia silenzioso, a schermo o con notifica, con numero e durata dei superamenti
+- Limite dell'evento: Leq degli ultimi 1–60 minuti con margine e previsione, colori legati al limite
+- Differenza tra regia e pubblico, misurata con un rumore rosa o scritta a mano, separata per A e C
 - Dose NIOSH e OSHA, LEX,8h
 - Tempo di riverbero (RT60) per ottave da 125 Hz a 8 kHz, con media di più misure e curva di decadimento
 - Generatore di rumore rosa e bianco, toni e sweep, sul canale sinistro, destro o entrambi
@@ -37,7 +39,9 @@ Il PDF si rigenera dopo ogni modifica del manuale con `python3 docs/manuale/pdf.
 - Taratura automatica: la fotocamera legge il display di un fonometro professionale
 - Scelta del microfono (integrato, USB, cuffie con filo), ciascuno con la propria correzione
 - Correzione in frequenza, con il file del microfono esterno (`.txt`, `.cal`, `.frd`) o per ottave e terzi d'ottava
-- Foto e video con il livello sovrapposto (i video sono senza audio)
+- Segno sul livello massimo recente, con durata a scelta
+- Foto e video con livello, grafico, spettro, testo e soglia a scelta (i video sono senza audio)
+- Foto collegate alla misura, nello storico e nel PDF, anche scattate da sole oltre la soglia
 - Misura anche a schermo spento
 - Storico delle sessioni, esportazione CSV (una riga al secondo) e rapporto PDF
 - Avvisi per saturazione e microfono bloccato
@@ -114,6 +118,9 @@ Le librerie usate (AndroidX, CameraX, Kotlin) hanno licenza Apache 2.0, compatib
 
 La cartella `site` contiene il sito, in HTML statico senza compilazione. `netlify.toml` indica a Netlify
 di pubblicarla così com'è. Il download dell'app rimanda alle versioni pubblicate su GitHub.
+
+Su GitHub Pages il sito si apre da `index.html` nella radice, che porta a `site/`. Le righe con classe `next` in
+`site/index.html` indicano le funzioni non ancora scaricabili: vanno tolte quando esce la versione che le contiene.
 
 ## Prova web
 

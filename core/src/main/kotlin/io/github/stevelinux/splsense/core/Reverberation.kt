@@ -109,7 +109,10 @@ data class BandDecay(
     val curve: List<Float>,
 )
 
-data class ReverbResult(val bands: List<BandDecay>, val clipped: Boolean)
+data class ReverbResult(val bands: List<BandDecay>, val clipped: Boolean) {
+    /** At least one of the two octaves behind the single figure was measured. */
+    val usable get() = bands[2].seconds != null || bands[3].seconds != null
+}
 
 /** Reverberation time by the integrated impulse response method, after ISO 3382. */
 object ReverbAnalysis {

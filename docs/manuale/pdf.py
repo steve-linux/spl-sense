@@ -25,10 +25,10 @@ STYLE = """
 * { box-sizing: border-box; }
 body { margin: 0; font: 10.5pt/1.5 Barlow, sans-serif; color: #141d1e; }
 h1, h2, h3 { line-height: 1.2; font-weight: 600; break-after: avoid; }
-h1 { font-size: 27pt; margin: 0 0 10pt; }
-h1 img { width: 20mm; margin-bottom: 4mm; }
+h1 { display: flex; align-items: center; gap: 6mm; font-size: 27pt; margin: 0 0 10pt; }
+h1 img { width: 18mm; }
 h2 { font-size: 19pt; margin: 0 0 12pt; color: #00695e; break-before: page; clear: both; }
-#indice { break-before: auto; margin-top: 20pt; }
+#indice { break-before: auto; margin-top: 14pt; }
 h3 { font-size: 13.5pt; margin: 18pt 0 6pt; }
 p { margin: 0 0 8pt; orphans: 3; widows: 3; }
 ul, ol { margin: 0 0 8pt; padding-left: 16pt; }
@@ -46,14 +46,15 @@ tr { break-inside: avoid; }
 td:first-child { min-width: 30mm; }
 img { display: block; max-width: 100%; }
 /* Le schermate stanno a destra e il testo che le spiega scorre accanto. */
-body > img { float: right; width: 48mm; margin: 2pt 0 10pt 8mm; border-radius: 2mm; }
+body > img { float: right; width: 48mm; margin: 2pt 0 10pt 8mm; border-radius: 2mm; border: .5pt solid #cbd8d8; }
 body > img[src*=storico] { width: 68mm; }
+body > img[src$="foto.webp"] { width: 80mm; }
 body > img[src*=rapporto] { width: 74mm; border: .5pt solid #cbd8d8; }
 h3 { clear: both; }
 #misurare-in-cinque-passi { clear: none; }
 /* Sezioni che altrimenti si spezzerebbero o perderebbero la loro schermata. */
 #le-sei-visualizzazioni, #dose-ed-esposizione, #spettro-fft, #scrivendo-il-livello, #taratura-automatica,
-#verificare-il-risultato, #correggere-per-bande, #generatore-di-segnali, #piantina,
+#verificare-il-risultato, #correggere-per-bande, #scattare-una-foto, #rapporto-pdf, #generatore-di-segnali, #piantina,
 #confrontare-due-misure { break-before: page; margin-top: 0; }
 .table { display: flow-root; break-inside: avoid; }
 .table:has(img) table { table-layout: fixed; }
@@ -61,9 +62,9 @@ td img { width: 100%; margin-bottom: 3pt; }
 blockquote { display: flow-root; margin: 8pt 0 12pt; padding: 8pt 12pt; background: #eaf2f2; break-inside: avoid; }
 blockquote.warning, blockquote.important { background: #fdf0dc; }
 blockquote p { margin: 0; }
-.toc { list-style: none; counter-reset: chapter; padding: 0; columns: 2; column-gap: 9mm; font-size: 9pt; line-height: 1.25; }
-.toc ul { list-style: none; padding-left: 10pt; margin: 1pt 0 4pt; }
-.toc li { margin-bottom: 1pt; }
+.toc { list-style: none; counter-reset: chapter; padding: 0; columns: 2; column-gap: 9mm; font-size: 8.8pt; line-height: 1.2; }
+.toc ul { list-style: none; padding-left: 10pt; margin: 0.5pt 0 3pt; }
+.toc li { margin-bottom: 0.5pt; }
 .toc > li { counter-increment: chapter; }
 .toc > li > a { font-weight: 600; }
 .toc > li > a > span:first-child::before { content: counter(chapter) ". "; }

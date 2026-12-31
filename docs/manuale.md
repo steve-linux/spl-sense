@@ -1,8 +1,11 @@
 # Manuale d'uso di SPL Sense
 
-Versione dell'app: **0.5.0** · Android 8 o successivo
+Versione dell'app: **0.6.0** · Android 8 o successivo
 
 **[Scarica il manuale in PDF](https://github.com/steve-linux/spl-sense/raw/main/docs/SPL-Sense-manuale.pdf)**
+
+**SPL** sta per *Sound Pressure Level*, in italiano **livello di pressione sonora**: è la grandezza, espressa in
+decibel, che misura quanto è forte un suono. **Sense** in inglese vuol dire "percepire".
 
 SPL Sense trasforma il telefono in un fonometro: misura il livello sonoro in decibel, analizza le
 frequenze, salva le misure e le esporta. Questo manuale spiega ogni schermata, la calibrazione e il
@@ -39,6 +42,7 @@ Ogni voce porta alla sezione corrispondente, e a fine capitolo trovi il link per
    - [Ponderazione A, C e Z](#ponderazione-a-c-e-z)
    - [Fast e Slow](#fast-e-slow)
    - [Le sei visualizzazioni](#le-sei-visualizzazioni)
+   - [Tieni il massimo](#tieni-il-massimo)
    - [I valori della sessione](#i-valori-della-sessione)
    - [Messaggi di stato](#messaggi-di-stato)
    - [Note durante la misura](#note-durante-la-misura)
@@ -48,8 +52,12 @@ Ogni voce porta alla sezione corrispondente, e a fine capitolo trovi il link per
 4. [Avviso di soglia](#4-avviso-di-soglia)
    - [Impostare l'avviso](#impostare-lavviso)
    - [Come conta i superamenti](#come-conta-i-superamenti)
+   - [Limite dell'evento](#limite-dellevento)
+   - [Differenza tra regia e pubblico](#differenza-tra-regia-e-pubblico)
 5. [Foto e video con il livello](#5-foto-e-video-con-il-livello)
+   - [Scegliere i riquadri](#scegliere-i-riquadri)
    - [Scattare una foto](#scattare-una-foto)
+   - [Foto automatica](#foto-automatica)
    - [Registrare un video](#registrare-un-video)
 6. [Scheda Spettro](#6-scheda-spettro)
    - [Frequenza dominante](#frequenza-dominante)
@@ -71,6 +79,7 @@ Ogni voce porta alla sezione corrispondente, e a fine capitolo trovi il link per
    - [Correggere per bande](#correggere-per-bande)
 9. [Storico, PDF e CSV](#9-storico-pdf-e-csv)
    - [Le sessioni salvate](#le-sessioni-salvate)
+   - [Foto della misura](#foto-della-misura)
    - [Rapporto PDF](#rapporto-pdf)
    - [Confrontare due misure](#confrontare-due-misure)
    - [Esportare in CSV](#esportare-in-csv)
@@ -201,10 +210,22 @@ Le scegli dai pulsanti sotto il livello. Scorri la riga di lato per vederli tutt
 | | | |
 |---|---|---|
 | <img src="../site/img/arco.webp" width="230" alt="Arco con il valore al centro"><br>**Arco**: valore e posizione sulla scala | <img src="../site/img/ago.webp" width="230" alt="Strumento ad ago"><br>**Ago**: come uno strumento analogico | <img src="../site/img/grande.webp" width="230" alt="Cifre grandi su sfondo colorato"><br>**Grande**: si legge da lontano |
-| <img src="../site/img/barre.webp" width="230" alt="Tre barre con i livelli A, C e Z"><br>**Barre**: A, C e Z insieme. La linea segna il massimo degli ultimi 3 secondi | <img src="../site/img/andamento.webp" width="230" alt="Andamento dell'ultimo minuto a colonne"><br>**Andamento**: ultimo minuto, con il Leq tratteggiato | <img src="../site/img/tabella.webp" width="230" alt="Tabella dei valori per A, C e Z"><br>**Tabella**: Fast, Slow, Leq, massimi e minimi per A, C e Z |
+| <img src="../site/img/barre.webp" width="230" alt="Tre barre con i livelli A, C e Z"><br>**Barre**: A, C e Z insieme. La linea segna il massimo recente | <img src="../site/img/andamento.webp" width="230" alt="Andamento dell'ultimo minuto a colonne"><br>**Andamento**: ultimo minuto, con il Leq tratteggiato | <img src="../site/img/tabella.webp" width="230" alt="Tabella dei valori per A, C e Z"><br>**Tabella**: Fast, Slow, Leq, massimi e minimi per A, C e Z |
 
 Le scale vanno da 20 a 120 dB. I colori indicano il livello: verde sotto 70 dB, ambra da 70 a 85, rosso
-da 85 in su. Sono un riferimento visivo, non un limite di legge.
+da 85 in su. Sono un riferimento visivo, non un limite di legge. Con il
+[limite dell'evento](#limite-dellevento) attivo seguono il limite scelto.
+
+### Tieni il massimo
+
+Un colpo dura un attimo e l'occhio non riesce a leggerlo. Un segno resta quindi sul livello più alto mostrato di
+recente: una tacca in **Arco** e **Barre**, una seconda lancetta rossa in **Ago**, un numero in **Grande**. Il
+valore esatto è scritto accanto al pulsante.
+
+Premi **Tieni il massimo** e scegli per quanto: **spento**, **1**, **3**, **5** o **10 secondi**, oppure **fisso**. Il
+segno fisso resta finché non premi **Azzera** o tocchi lo strumento.
+
+Segue la ponderazione e la velocità scelte. Non è il **Picco C**, che è istantaneo e di solito più alto.
 
 ### I valori della sessione
 
@@ -248,6 +269,7 @@ Le note sono numerate. Le ritrovi con lo stesso numero sul grafico dello storico
 L'opzione è spenta. Se accendi **Salva la posizione con la misura**, l'app chiede il permesso e, quando inizi una
 misura, cerca le coordinate per due minuti al massimo. Non usa Internet. All'aperto la posizione è precisa entro
 alcuni metri, al chiuso molto meno: per una sala usa la [piantina](#piantina).
+Se la posizione del telefono è spenta, l'app lo dice e la cerca appena la accendi.
 
 - Nello storico, **Mappa** apre il punto nell'app di mappe del telefono.
 - **Esporta i punti per Google Earth** crea un file `.kml` con tutte le misure che hanno una posizione, colorate in
@@ -335,14 +357,52 @@ fermi la misura, i conteggi compaiono anche nel [rapporto PDF](#rapporto-pdf).
 
 [↑ Torna all'indice](#indice)
 
+### Limite dell'evento
+
+<img src="manuale/evento.webp" alt="Media degli ultimi 5 minuti con limite, margine e previsione, e sotto le impostazioni" width="300">
+
+Durante un concerto o una serata conta di solito la media degli ultimi minuti, non il singolo colpo. In **Misura**,
+nel riquadro **Limite dell'evento**, attiva **Controlla il livello medio** e scegli:
+
+- la durata della media: 1, 5, 15, 30 o 60 minuti;
+- la ponderazione, dBA o dBC;
+- il limite, da 60 a 120 dB.
+
+Sotto lo strumento compare la media, aggiornata ogni secondo, con il **margine** rimasto. Una frase dice che cosa
+succede se il livello resta quello degli ultimi secondi: tra quanto superi il limite o, se lo hai superato, tra
+quanto rientri. È una stima, non tiene conto di come cambierà la musica.
+
+Finché non è passato tutto il tempo scelto, la media riguarda solo i minuti già misurati.
+
+**I colori** del livello seguono questo limite: rosso dal limite in su, ambra nei 3 dB sotto. Vale solo per la
+ponderazione del limite; le altre conservano i colori abituali.
+
+> Il limite giusto dipende dal luogo, dal tipo di evento e dalle regole locali: verificalo prima. Questo controllo
+> aiuta a regolarsi, non sostituisce la misura di un tecnico abilitato.
+
+### Differenza tra regia e pubblico
+
+Se il telefono sta in regia ma il limite vale dove sta il pubblico, l'app può aggiungere la differenza. Per misurarla:
+
+1. Fai suonare dall'impianto un **rumore rosa** costante e avvia una misura.
+2. In regia premi **1. Misura in regia** e tieni fermo il telefono per 10 secondi.
+3. Senza toccare il volume, vai dove il pubblico sente più forte e premi **2. Misura dal pubblico**.
+
+L'app ricava una differenza per dBA e una per dBC, perché i bassi si distribuiscono in modo diverso. Puoi anche
+scriverle a mano con **−0.5** e **+0.5**. Rifai la misura se sposti il telefono o le casse.
+
+La differenza vale per la media, il margine e i colori. Il livello mostrato, il Leq della sessione e i file salvati
+restano quelli misurati dal telefono.
+
 ---
 
 ## 5. Foto e video con il livello
 
 Servono a documentare un rumore: nell'immagine si vedono insieme la sorgente, il livello e l'ora.
 
-In basso a sinistra vengono scritti il livello nella ponderazione scelta, Leq, massimo, data e ora. Se il
-microfono non è calibrato compare anche **non calibrata**.
+In basso a sinistra vengono scritti il livello nella ponderazione scelta, Leq, massimo, data e ora. Puoi
+[aggiungere o togliere riquadri](#scegliere-i-riquadri). Se il microfono non è calibrato compare sempre **non
+calibrata**.
 
 Prima di iniziare:
 
@@ -351,14 +411,51 @@ Prima di iniziare:
 3. Premi **Foto o video con il livello** e, la prima volta, consenti la fotocamera.
 4. Se vedi **Avvia**, premilo: i pulsanti di foto e video compaiono solo con una misura in corso.
 
+### Scegliere i riquadri
+
+<img src="manuale/riquadri.webp" width="300" alt="La scelta dei riquadri: Leq e massimo, picco C, durata, data e ora, soglia, ultimi 60 secondi, spettro, testo libero, posizione e foto automatica">
+
+Premi **Riquadri** in alto a destra. Il livello c'è sempre, il resto lo scegli tu e l'app se lo ricorda:
+
+- **Leq e massimo**, **Picco C**, **Durata**, **Data e ora**;
+- **Soglia**: se l'[avviso di soglia](#4-avviso-di-soglia) è acceso, scrive la soglia e il numero di superamenti.
+  Il livello diventa rosso quando il valore in dBA raggiunge la soglia, anche per un istante;
+- **Ultimi 60 secondi**: il grafico dell'ultimo minuto, con la soglia tratteggiata se guardi i dBA;
+- **Spettro**: le barre in terzi d'ottava.
+
+In **Testo sull'immagine** puoi scrivere fino a 100 caratteri, per esempio "Sala prove, porta chiusa". Il testo
+resta anche per le foto successive: ricordati di cambiarlo.
+
+**Scrivi la posizione sull'immagine** è spento. Se lo accendi, l'app
+[salva la posizione](#salvare-la-posizione) anche con la misura. Chi riceve la foto vede dove l'hai scattata.
+
 ### Scattare una foto
 
-Inquadra e premi **Scatta foto**. Quando compare **Salvato nella galleria** puoi premere **Condividi**.
+<img src="manuale/foto.webp" width="420" alt="Esempio di foto con tutti i riquadri: livello in rosso, testo, valori, posizione, grafico dell'ultimo minuto e spettro">
+
+Inquadra e premi **Scatta foto**. Quando compare **Salvata nella galleria e nella misura** puoi premere
+**Condividi**.
+
+Ogni foto resta collegata alla misura in corso: la ritrovi [nello storico](#foto-della-misura), nel punto giusto
+del grafico, e nel rapporto PDF. Se compare solo **Salvato nella galleria**, la foto non è stata collegata:
+succede, per esempio, nel primo secondo di misura.
+
+### Foto automatica
+
+In **Riquadri** accendi **Foto automatica oltre la soglia**. L'app scatta quando il livello resta oltre la soglia
+per il tempo scelto nell'avviso, che si accende insieme e si regola lì sotto.
+
+- La schermata della fotocamera deve restare aperta: lo schermo non si spegne da solo. Per misure lunghe collega il
+  caricatore.
+- C'è una foto per ogni superamento, a distanza di almeno 10 secondi e al massimo 50.
+- Durante un video non scatta.
+- Si spegne quando chiudi la fotocamera, così non scatta quando non te lo aspetti.
 
 ### Registrare un video
 
-Premi **Registra video**, poi **Ferma video**. Il livello nel video cambia in tempo reale.
+Premi **Registra video**, poi **Ferma video**. Il livello e i riquadri nel video cambiano in tempo reale.
 
+- I video sono solo nella galleria: non compaiono nello storico.
 - I video sono **senza audio**, per non disturbare la misura.
 - Se esci dall'app durante la ripresa, il video finisce in quel punto e viene salvato.
 - Se **Registra video** non compare, il telefono non riesce a gestire foto e video insieme. Le foto
@@ -624,7 +721,17 @@ Nello storico i livelli sono sempre questi, anche se durante la misura guardavi 
 I dati vengono scritti ogni secondo: se il telefono si spegne, la parte già misurata resta. In quel caso
 mancano solo lo spettro medio e i conteggi dell'avviso.
 
-**Elimina** cancella la sessione dopo una conferma. Non si può recuperare.
+**Elimina** cancella la sessione dopo una conferma. Non si può recuperare. Le foto nella galleria restano.
+
+### Foto della misura
+
+<img src="manuale/foto-storico.webp" width="300" alt="Una sessione nello storico con due foto, segnate F1 e F2 anche sul grafico">
+
+Le foto scattate durante la misura compaiono sotto il grafico, dove sono segnate con **F1**, **F2** e così via.
+Tocca una foto per vederla intera, condividerla o toglierla dalla misura.
+
+L'app ne tiene una copia ridotta: se cancelli la foto dalla galleria, qui resta, e viceversa. Le copie non entrano
+nel backup online di Android, perché occuperebbero troppo spazio.
 
 ### Rapporto PDF
 
@@ -641,6 +748,9 @@ l'avviso di soglia.
 
 Trovi anche le note, la posizione se l'hai salvata e, per le misure di almeno tre ore, i livelli di
 [giorno, sera e notte](#giorno-e-notte). Se le note sono molte, continuano nelle pagine successive.
+
+Le foto occupano le ultime pagine, sei per pagina e al massimo 24. Se non le vuoi, spegni **Includi le foto** prima
+di creare il rapporto.
 
 Nel PDF L10, L50 e L90 sono calcolati dai valori medi di ogni secondo. Possono quindi differire un po' da
 quelli visti in **Misura**, calcolati dieci volte al secondo.
@@ -674,7 +784,8 @@ second,LAeq_1s,LAFmax,LCpeak
 ```
 
 In fondo, altre righe con `#` riportano lo spettro medio e, se era acceso, l'avviso di soglia. Le note
-(`# marker=secondo;testo`) e la posizione (`# place=latitudine;longitudine;precisione in metri`) stanno tra le righe
+(`# marker=secondo;testo`), le foto (`# photo=secondo;manual o auto;nome del file`) e la posizione
+(`# place=latitudine;longitudine;precisione in metri`) stanno tra le righe
 dei dati, nel punto in cui sono state salvate.
 
 | Colonna | Significato |
@@ -708,6 +819,8 @@ lungo, più la stanza rimbomba. Non dipende dal livello assoluto, quindi va bene
 3. Quando leggi **Ora**, fai scoppiare un palloncino o batti le mani con forza, a qualche metro dal telefono.
 4. Non fare altri rumori finché compare il risultato.
 5. Ripeti in altri punti della stanza con **Aggiungi un'altra misura**: l'app calcola la media.
+
+Se il suono era troppo debole, anche per un rumore della stanza, l'app non lo conta e torna in ascolto.
 
 Il numero grande è la media delle ottave di 500 Hz e 1 kHz. Sotto trovi il tempo di ogni ottava da 125 Hz a
 8 kHz e la curva di decadimento dell'ultima misura.
@@ -795,14 +908,16 @@ verificata** con un fonometro reale.
 
 ### Funzioni ancora da provare
 
-I test automatici passano, ma con segnali e display simulati. Al momento della versione 0.5.0 non risultano
-ancora provati su telefoni reali:
+I test automatici passano, ma con segnali e display simulati. Le funzioni della 0.5 sono state provate anche su
+un telefono con Android 14. Al momento della versione 0.6.0 restano da provare su telefoni reali:
 
-- l'avviso di soglia, con notifica e vibrazione;
-- la taratura automatica con la fotocamera;
+- la lettura di un fonometro vero nella taratura automatica;
 - i microfoni USB;
-- il tempo di riverbero, il generatore, la piantina e la posizione;
-- le misure lunghe molte ore a schermo spento.
+- il valore del tempo di riverbero e la posizione all'aperto;
+- la vibrazione dell'avviso, corretta nella 0.6.0;
+- le misure lunghe molte ore a schermo spento;
+- le novità della 0.6.0: riquadri scelti da te, foto collegate alla misura, foto automatica,
+  **Tieni il massimo**, limite dell'evento e differenza tra regia e pubblico.
 
 Se le provi, [segnala com'è andata](https://github.com/steve-linux/spl-sense/issues), indicando modello del
 telefono e versione di Android.
@@ -814,7 +929,7 @@ telefono e versione di Android.
 - La posizione viene salvata solo se accendi l'opzione, e si può spegnere in ogni momento.
 - Storico, piantine e calibrazione restano nella memoria privata dell'app. PDF, CSV, foto e video escono dal telefono solo
   se li condividi tu o se un'altra app, come quella della galleria, li sincronizza.
-- Se il backup di Android è attivo, può includere lo storico, comprese le posizioni salvate, e le piantine. La calibrazione è esclusa, perché vale solo per
+- Se il backup di Android è attivo, può includere lo storico, comprese le posizioni salvate, e le piantine, ma non le foto. La calibrazione è esclusa, perché vale solo per
   quel telefono.
 
 [↑ Torna all'indice](#indice)
@@ -869,12 +984,13 @@ non inserire dati personali.
 | **LAFmax** | Massimo in ponderazione A con velocità Fast |
 | **LCpeak** | Picco istantaneo in ponderazione C |
 | **Leq** | Livello costante che avrebbe la stessa energia del rumore variabile misurato |
+| **Leq mobile** | Leq calcolato solo sugli ultimi minuti, che avanza con il tempo |
 | **Lden** | Livello di un'intera giornata, con 5 dB in più la sera e 10 dB in più la notte |
 | **LEX,8h** | Esposizione al rumore riportata a una giornata di 8 ore |
 | **Ponderazione** | Filtro che dà un peso diverso alle frequenze |
 | **RT60** | Tempo di riverbero: secondi necessari perché il suono cali di 60 dB |
 | **Rumore rosa** | Fruscio con la stessa energia in ogni ottava, usato per confrontare gli strumenti |
 | **Sessione** | Misura compresa tra **Avvia** e **Ferma e salva** |
-| **SPL** | Sound Pressure Level, livello di pressione sonora |
+| **SPL** | *Sound Pressure Level*, livello di pressione sonora. Si esprime in decibel rispetto a 20 micropascal, circa il suono più debole che l'orecchio può sentire. Dà il nome all'app |
 
 [↑ Torna all'indice](#indice)

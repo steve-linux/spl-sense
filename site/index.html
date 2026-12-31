@@ -2,6 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; font-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SPL Sense, fonometro per Android</title>
 <meta name="description" content="Fonometro gratuito e open source per Android, da calibrare con uno strumento di riferimento. Senza pubblicità, account né accesso a Internet.">
@@ -21,6 +22,8 @@
       <a class="name" href="#hero"><svg viewBox="222 254 580 516" aria-hidden="true"><path d="M254 478V546M340 430V594M426 378V646M512 286V738M598 378V646M684 430V594M770 478V546" fill="none" stroke="currentColor" stroke-width="44" stroke-linecap="round"/></svg>SPL Sense</a>
       <a href="#calibrazione">Calibrazione</a>
       <a href="#misure">Misure</a>
+      <a href="#eventi">Eventi</a>
+      <a href="#strumenti">Strumenti</a>
       <a href="#precisione">Precisione</a>
       <a href="#installazione">Installazione</a>
     </nav>
@@ -28,11 +31,13 @@
       <div>
         <h1>Il fonometro per Android da calibrare sul tuo telefono</h1>
         <p class="lead">Misura il livello sonoro, analizza le frequenze e salva i risultati. È gratuito, open source e senza pubblicità.</p>
+        <p class="small"><strong>SPL</strong> sta per <span lang="en">Sound Pressure Level</span>, cioè livello di pressione sonora: dice in decibel quanto è forte un suono.</p>
         <div class="get">
           <a class="btn" href="https://github.com/steve-linux/spl-sense/releases/latest">Scarica da GitHub</a>
           <a href="https://github.com/steve-linux/spl-sense">Codice sorgente</a>
         </div>
         <p class="small">Per Android 8 o successivo. Versione di prova: la precisione non è ancora stata verificata con un fonometro reale.</p>
+        <p class="small next">Oggi si scarica la 0.4.1. Limite dell'evento, strumenti, posizione, confronto, note, massimo tenuto e foto automatica arrivano con la 0.6.0, in preparazione.</p>
       </div>
       <div class="gauge">
         <svg viewBox="0 0 640 390" aria-hidden="true">
@@ -54,7 +59,7 @@
 <section class="band dark views-band">
   <div class="in">
     <h2>Sei modi di leggere il livello</h2>
-    <p class="lead soft">Scegli quello che si vede meglio da dove sei. Verde fino a 70 dB, poi ambra, rosso da 85 dB in su.</p>
+    <p class="lead soft">Scegli quello che si vede meglio da dove sei. Verde fino a 70 dB, poi ambra, rosso da 85 dB in su. Un segno può tenere il massimo recente per qualche secondo.</p>
     <div class="views">
       <figure><img src="img/arco.webp" width="548" height="400" alt="Arco con il valore 61,2 dBA al centro"><figcaption>Arco</figcaption></figure>
       <figure><img src="img/ago.webp" width="548" height="400" alt="Strumento ad ago che segna 79,2 dBA"><figcaption>Ago</figcaption></figure>
@@ -74,7 +79,7 @@
       <div class="ways">
         <div><h3>Con la fotocamera</h3><p>Inquadra il display di un fonometro: l'app legge le cifre mentre misura lo stesso suono e calcola la correzione. Le immagini non vengono salvate.</p></div>
         <div><h3>Scrivendo il livello</h3><p>Riproduci un suono costante, inserisci il valore di riferimento e misura per 5 secondi. Se il suono non era stabile, l'app ti avvisa.</p></div>
-        <div><h3>Per frequenza</h3><p>Carica il file del microfono esterno (.txt, .cal o .frd) oppure correggi le singole bande d'ottava.</p></div>
+        <div><h3>Per frequenza</h3><p>Carica il file del microfono esterno (.txt, .cal o .frd) oppure correggi le singole bande, per ottave o terzi d'ottava.</p></div>
       </div>
     </div>
     <img class="shot" src="img/calibrazione.webp" width="822" height="1782" loading="lazy" alt="Schermata di calibrazione con livello di riferimento, correzione proposta e avviso di suono non costante">
@@ -91,12 +96,42 @@
         <div><dt>Statistiche</dt><dd>Leq, minimo, massimo, picco C, L10, L50 e L90</dd></div>
         <div><dt>Frequenze</dt><dd>Terzi d'ottava da 31,5 Hz a 16 kHz, frequenza dominante e spettrogramma</dd></div>
         <div><dt>FFT</dt><dd>Righe ogni 2,9 Hz, tenuta dei massimi, cursore e toni principali</dd></div>
-        <div><dt>Avviso di soglia</dt><dd>Silenzioso, quando il livello resta oltre il valore scelto. Conta i superamenti e la loro durata</dd></div>
+        <div><dt>Avviso di soglia</dt><dd>Silenzioso, quando il livello resta oltre il valore scelto. Conta i superamenti e il tempo oltre la soglia</dd></div>
         <div><dt>Esposizione</dt><dd>Dose NIOSH e OSHA, LEX,8h: valori indicativi</dd></div>
-        <div><dt>Foto e video</dt><dd>Con il livello sovrapposto. I video sono senza audio</dd></div>
+        <div><dt>Foto e video</dt><dd>Con livello, grafico, spettro e testo a scelta. La foto può scattare da sola oltre la soglia. I video sono senza audio</dd></div>
         <div><dt>In background</dt><dd>La misura continua anche a schermo spento</dd></div>
         <div><dt>Microfono</dt><dd>Avviso se il segnale è troppo forte o il microfono è bloccato</dd></div>
       </dl>
+    </div>
+  </div>
+</section>
+
+<section class="band ice" id="eventi">
+  <div class="in split">
+    <div>
+      <p class="next">In arrivo con la 0.6.0</p>
+      <h2>Il limite di una serata, minuto per minuto</h2>
+      <p class="lead">In un concerto conta di solito la media degli ultimi minuti, non il singolo colpo. L'app la calcola e la confronta con il limite che scegli.</p>
+      <div class="ways">
+        <div><h3>Margine e previsione</h3><p>Vedi quanti decibel restano e, se il livello non cambia, tra quanto superi il limite o rientri. La media va da 1 a 60 minuti.</p></div>
+        <div><h3>Colori legati al limite</h3><p>Il livello diventa ambra nei 3 dB sotto il limite e rosso da lì in su.</p></div>
+        <div><h3>Dalla regia al pubblico</h3><p>Misura la differenza tra i due punti con un rumore rosa: il controllo ne tiene conto mentre resti in regia.</p></div>
+      </div>
+      <p class="small">Il limite giusto dipende dal luogo e dalle regole locali. Questo controllo non sostituisce la misura di un tecnico abilitato.</p>
+    </div>
+    <img class="shot" src="img/evento.webp" width="822" height="1908" loading="lazy" alt="Media degli ultimi 5 minuti a 92,6 dBA con limite 95, margine 2,4 dB e tempo previsto prima di superarlo">
+  </div>
+</section>
+
+<section class="band dark views-band" id="strumenti">
+  <div class="in">
+    <p class="next">In arrivo con la 0.6.0</p>
+    <h2>Strumenti per sale e ambienti</h2>
+    <div class="views tools">
+      <figure><img src="img/riverbero.webp" width="822" height="790" loading="lazy" alt="Tempo di riverbero di 0,79 secondi, con il valore di ogni ottava"><figcaption>Tempo di riverbero</figcaption><p class="soft">Fai scoppiare un palloncino: l'app calcola l'RT60 per ottave, da 125 Hz a 8 kHz, e la media di più misure.</p></figure>
+      <figure><img src="img/generatore.webp" width="822" height="790" loading="lazy" alt="Generatore di segnali con un tono a 1000 Hz"><figcaption>Generatore di segnali</figcaption><p class="soft">Rumore rosa e bianco, toni e sweep da 20 Hz a 20 kHz, sul canale sinistro, destro o entrambi.</p></figure>
+      <figure><img src="img/piantina.webp" width="822" height="790" loading="lazy" alt="Piantina di una sala con sei punti colorati e la differenza in decibel"><figcaption>Piantina</figcaption><p class="soft">Carica un'immagine della sala, tocca il punto in cui sei e misura. Vedi subito dove il livello non è uniforme.</p></figure>
+      <figure><img src="img/monitoraggio.webp" width="822" height="790" loading="lazy" alt="Lden e livelli di giorno, sera e notte con il grafico ora per ora"><figcaption>Giorno e notte</figcaption><p class="soft">Misure da un'ora a più giorni, con i livelli di giorno, sera e notte e il valore complessivo Lden.</p></figure>
     </div>
   </div>
 </section>
@@ -105,8 +140,9 @@
   <div class="in split">
     <div>
       <h2>Ogni misura diventa un rapporto</h2>
-      <p class="lead">Le sessioni restano nello storico del telefono. Puoi esportarle in PDF, con grafici e note, oppure in CSV con una riga al secondo.</p>
+      <p class="lead">Le sessioni restano nello storico del telefono. Puoi confrontarne due, esportarle in PDF con grafici, note e foto, oppure in CSV con una riga al secondo.</p>
       <p class="lead">L'app non chiede il permesso di accedere a Internet. L'audio viene analizzato sul telefono e non viene mai registrato.</p>
+      <p class="lead">Se vuoi, ogni misura salva anche la posizione, da esportare per Google Earth. L'opzione è spenta finché non la accendi, e le coordinate compaiono anche nei file che condividi.</p>
     </div>
     <img src="img/rapporto.webp" width="1190" height="1684" loading="lazy" alt="Esempio di rapporto PDF con LAeq, livelli statistici, andamento nel tempo e terzi d'ottava">
   </div>
@@ -119,6 +155,7 @@
       <p><strong>Non usare SPL Sense per perizie, verifiche di legge o sicurezza sul lavoro.</strong> Il microfono di un telefono non è uno strumento di classe 1 o 2.</p>
       <p>Il confronto con un fonometro reale non è ancora concluso. Senza calibrazione l'app parte dai valori che Android indica ai produttori, e l'errore dipende dal telefono.</p>
       <p>Nei test del software, i filtri A e C rispettano le tolleranze di classe 1 della norma IEC 61672-1 da 31,5 Hz a 16 kHz. Questo riguarda il calcolo, non il microfono.</p>
+      <p>Alcune funzioni recenti, come il limite dell'evento e la foto automatica, sono state provate solo con segnali simulati. Il manuale elenca quelle ancora da verificare su telefoni reali.</p>
     </div>
   </div>
 </section>
@@ -130,10 +167,10 @@
     <ol class="steps">
       <li>Dal telefono, apri la pagina delle versioni e scarica il file che termina in <strong>.apk</strong>.</li>
       <li>Apri il file. Se Android lo chiede, consenti l'installazione di app dal browser che stai usando.</li>
-      <li>Avvia SPL Sense e consenti l'uso del microfono. La fotocamera serve solo per foto, video e taratura automatica.</li>
+      <li>Avvia SPL Sense e consenti l'uso del microfono. La fotocamera serve solo per foto, video e taratura automatica. La posizione è facoltativa e viene chiesta solo se accendi l'opzione.</li>
       <li>Calibra il telefono prima di fare affidamento sui valori.</li>
     </ol>
-    <div class="get"><a class="btn" href="https://github.com/steve-linux/spl-sense/releases/latest">Scarica da GitHub</a></div>
+    <div class="get"><a class="btn" href="https://github.com/steve-linux/spl-sense/releases/latest">Scarica da GitHub</a><a href="https://github.com/steve-linux/spl-sense/raw/main/docs/SPL-Sense-manuale.pdf">Manuale in PDF</a></div>
   </div>
 </section>
 </main>
@@ -141,6 +178,7 @@
 <footer class="band dark">
   <div class="in">
     <p>SPL Sense è software libero con licenza <a href="https://github.com/steve-linux/spl-sense/blob/main/LICENSE">GNU GPL 3</a>.</p>
+    <a href="https://github.com/steve-linux/spl-sense/blob/main/docs/manuale.md">Manuale</a>
     <a href="https://github.com/steve-linux/spl-sense">Codice sorgente</a>
     <a href="https://github.com/steve-linux/spl-sense/blob/main/docs/confronto-app.md">Confronto con altre app</a>
     <a href="https://github.com/steve-linux/spl-sense/issues">Segnala un problema</a>

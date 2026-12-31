@@ -20,6 +20,9 @@ data class SessionInfo(
 /** A note written while measuring. */
 data class Marker(val second: Int, val text: String)
 
+/** A picture taken while measuring; [file] is only a name. */
+data class PhotoMark(val second: Int, val automatic: Boolean, val file: String)
+
 data class SessionSummary(
     val info: SessionInfo,
     val seconds: Int,
@@ -43,6 +46,7 @@ data class SessionSummary(
     val hourly: HourlyLevels,
     /** Null unless the user chose to save it. */
     val place: Place?,
+    val photos: List<PhotoMark> = emptyList(),
 ) {
     /** Long enough for levels by time of day to say something. */
     val isLong get() = seconds >= 3 * 3600
@@ -76,6 +80,9 @@ object SessionCsv {
     /** Goes between the rows, so it is kept even if the session is interrupted. */
     fun marker(m: Marker) = "# marker=${m.second};${clean(m.text)}\n"
 
+    /** Also written after the end, if the picture took longer than the session. */
+    fun photo(p: PhotoMark) = "# photo=${p.second};${if (p.automatic) "auto" else "manual"};${clean(p.file)}\n"
+
     /** Last lines of a session that ended normally. */
     fun footer(averageBands: List<Double>, alert: AlertStatus? = null) = buildString {
         append("# bands_dbz=${averageBands.joinToString(";", transform = ::format)}\n")
@@ -88,6 +95,7 @@ object SessionCsv {
     fun summarize(lines: Sequence<String>, maxPoints: Int = 300, zone: ZoneId = ZoneId.systemDefault()): SessionSummary? {
         val meta = HashMap<String, String>()
         val markers = ArrayList<Marker>()
+        val photos = ArrayList<PhotoMark>()
         var hourly: HourlyLevels? = null
         var count = 0
         var energy = 0.0
@@ -110,6 +118,9 @@ object SessionCsv {
                 if (parts[0] == "marker") {
                     val (second, text) = parts[1].split(";", limit = 2).takeIf { it.size == 2 } ?: continue
                     second.toIntOrNull()?.let { markers += Marker(it, text) }
+                } else if (parts[0] == "photo") {
+                    val (second, kind, file) = parts[1].split(";", limit = 3).takeIf { it.size == 3 } ?: continue
+                    second.toIntOrNull()?.let { photos += PhotoMark(it, kind == "auto", file) }
                 } else meta[parts[0]] = parts[1]
                 continue
             }
@@ -169,6 +180,7 @@ object SessionCsv {
             hourly = hourly,
             place = meta["place"]?.split(";")?.mapNotNull { it.toDoubleOrNull() }?.takeIf { it.size == 3 }
                 ?.let { Place(it[0], it[1], it[2]) },
+            photos = photos,
         )
     }
 

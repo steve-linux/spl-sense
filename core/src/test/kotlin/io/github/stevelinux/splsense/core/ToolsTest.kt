@@ -110,6 +110,8 @@ class ReverberationTest {
         assertEquals(0.8, noisy.bands[3].seconds!!, 0.08)
         val tooNoisy = measure(clap(0.8, -31.5))!!
         assertNull(tooNoisy.bands[3].seconds)
+        assertTrue(noisy.usable)
+        assertFalse(tooNoisy.usable)
         assertNull(ReverbAnalysis.middle(ReverbAnalysis.average(listOf(tooNoisy))))
     }
 
@@ -228,5 +230,13 @@ class PlacesTest {
         assertEquals(LevelStep.LOW, Coverage.step(94.0, 91.0))
         assertEquals(LevelStep.HIGH, Coverage.step(84.0, 91.0))
         assertEquals(LevelStep.MEDIUM, LevelStep.of(70.0))
+    }
+
+    @Test
+    fun `photos are read back and a broken line is skipped`() {
+        val photos = listOf(PhotoMark(1, false, "1-ab.jpg"), PhotoMark(2, true, "2-cd.jpg"))
+        val lines = sequenceOf("0,60.0,61.0,70.0", "# photo=x", SessionCsv.photo(photos[0]).trim(), "1,60.0,61.0,70.0") +
+            SessionCsv.photo(photos[1]).trim()
+        assertEquals(photos, SessionCsv.summarize(lines)!!.photos)
     }
 }

@@ -6,11 +6,13 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,10 +21,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,8 +52,11 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.stevelinux.splsense.EventSettings
 import io.github.stevelinux.splsense.MeterState
 import io.github.stevelinux.splsense.R
+import io.github.stevelinux.splsense.core.LevelScale
+import io.github.stevelinux.splsense.core.LevelStep
 import io.github.stevelinux.splsense.core.Speed
 import io.github.stevelinux.splsense.core.WeightedLevels
 import io.github.stevelinux.splsense.core.Weighting
@@ -66,24 +77,48 @@ internal const val SCALE_MIN = 20.0
 internal const val SCALE_MAX = 120.0
 internal const val EMPTY = "–"
 
-/** Trace points covered by the hold marks: three seconds. */
-private const val HOLD_POINTS = 30
+/** How long the instrument keeps a mark at the highest level it has shown. */
+enum class PeakHold(val seconds: Int) {
+    OFF(0), S1(1), S3(3), S5(5), S10(10),
+    /** Until the user clears it. */
+    FIXED(0);
+
+    fun level(state: MeterState, weighting: Weighting, speed: Speed): Double? = when (this) {
+        OFF -> null
+        FIXED -> state.held?.get(weighting, speed)
+        else -> {
+            val now = state.trace.lastOrNull()?.seconds ?: return null
+            state.trace.asReversed().asSequence().takeWhile { now - it.seconds < seconds }
+                .maxOf { it[weighting][speed].current }
+        }
+    }
+}
 
 private fun fraction(db: Double) = ((db - SCALE_MIN) / (SCALE_MAX - SCALE_MIN)).coerceIn(0.0, 1.0).toFloat()
 
 @Composable
-fun LevelDisplayView(display: LevelDisplay, state: MeterState, weighting: Weighting, speed: Speed) {
+fun LevelDisplayView(
+    display: LevelDisplay, state: MeterState, weighting: Weighting, speed: Speed,
+    peakHold: PeakHold = PeakHold.S3, onResetHold: () -> Unit = {}, event: EventSettings = EventSettings(),
+) {
+    // A limit in dBA says nothing about levels in dBC, and the other way round.
+    fun scale(shown: Weighting) =
+        if (event.enabled && shown == event.rule.weighting) LevelScale.of(event.rule) else LevelScale.HEARING
+    val hold = peakHold.level(state, weighting, speed)
     val level = state.snapshot?.get(weighting)?.get(speed)?.current
     val unit = "dB$weighting"
     // The table grows with the font size; the drawn displays share one shape.
     if (display == LevelDisplay.TABLE) return Table(state)
-    Box(Modifier.widthIn(max = 420.dp).fillMaxWidth().aspectRatio(1.4f), Alignment.Center) {
+    // The trend already shows a whole minute of maxima.
+    val clearable = peakHold == PeakHold.FIXED && hold != null && display != LevelDisplay.TREND
+    val tap = if (clearable) Modifier.clickable(onClickLabel = stringResource(R.string.hold_reset), onClick = onResetHold) else Modifier
+    Box(Modifier.widthIn(max = 420.dp).fillMaxWidth().aspectRatio(1.4f).then(tap), Alignment.Center) {
         when (display) {
-            LevelDisplay.ARC -> Arc(level, unit)
-            LevelDisplay.NEEDLE -> Needle(level, unit)
-            LevelDisplay.LARGE -> Large(level, unit)
-            LevelDisplay.BARS -> Bars(state, speed)
-            LevelDisplay.TREND -> Trend(state, weighting, speed)
+            LevelDisplay.ARC -> Arc(level, unit, hold, scale(weighting))
+            LevelDisplay.NEEDLE -> Needle(level, unit, hold, scale(weighting))
+            LevelDisplay.LARGE -> Large(level, unit, hold, scale(weighting))
+            LevelDisplay.BARS -> Bars(state, speed, peakHold, ::scale)
+            LevelDisplay.TREND -> Trend(state, weighting, speed, scale(weighting))
             LevelDisplay.TABLE -> Unit
         }
     }
@@ -97,6 +132,41 @@ fun LevelDisplayPicker(selected: LevelDisplay, onSelect: (LevelDisplay) -> Unit)
     ) {
         LevelDisplay.entries.forEach {
             FilterChip(it == selected, { onSelect(it) }, { Text(stringResource(it.label)) })
+        }
+    }
+}
+
+/** Chooses how long the mark stays; also tells its value, which a mark alone does not. */
+@Composable
+fun PeakHoldPicker(
+    selected: PeakHold, onSelect: (PeakHold) -> Unit, held: Double?, unit: String, onReset: () -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    @Composable
+    fun name(hold: PeakHold) = when (hold) {
+        PeakHold.OFF -> stringResource(R.string.hold_off)
+        PeakHold.FIXED -> stringResource(R.string.hold_fixed)
+        else -> "${hold.seconds} s"
+    }
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box {
+            FilterChip(
+                selected != PeakHold.OFF, { open = true },
+                { Text(stringResource(R.string.hold_title) + ": " + name(selected)) },
+            )
+            DropdownMenu(open, { open = false }) {
+                PeakHold.entries.forEach {
+                    DropdownMenuItem({ Text(name(it)) }, { open = false; onSelect(it) })
+                }
+            }
+        }
+        if (held != null) Text("${held.db()} $unit", style = MaterialTheme.typography.titleMedium.tabular())
+        if (held != null && selected == PeakHold.FIXED) {
+            TextButton(onReset) { Text(stringResource(R.string.hold_reset)) }
         }
     }
 }
@@ -125,14 +195,15 @@ private fun animatedFraction(level: Double?): Float {
 }
 
 @Composable
-private fun readingColor(level: Double?) =
-    if (level == null) MaterialTheme.colorScheme.onSurfaceVariant else levelColor(level)
+private fun readingColor(level: Double?, scale: LevelScale) =
+    if (level == null) MaterialTheme.colorScheme.onSurfaceVariant else levelColor(level, scale)
 
 @Composable
-private fun Arc(level: Double?, unit: String) {
+private fun Arc(level: Double?, unit: String, hold: Double?, scale: LevelScale) {
+    val ink = MaterialTheme.colorScheme.onSurface
     val track = MaterialTheme.colorScheme.surfaceVariant
     val label = MaterialTheme.colorScheme.onSurfaceVariant
-    val color = readingColor(level)
+    val color = readingColor(level, scale)
     val value = animatedFraction(level)
     val measurer = rememberTextMeasurer()
     val tickStyle = MaterialTheme.typography.labelSmall.copy(color = label)
@@ -146,6 +217,11 @@ private fun Arc(level: Double?, unit: String) {
             val style = Stroke(stroke, cap = StrokeCap.Round)
             drawArc(track, 160f, 220f, false, corner, box, style = style)
             if (level != null) drawArc(color, 160f, 220 * value, false, corner, box, style = style)
+            if (hold != null) {
+                val angle = Math.toRadians(160.0 + 220 * fraction(hold))
+                fun at(r: Float) = Offset(center.x + r * cos(angle).toFloat(), center.y + r * sin(angle).toFloat())
+                drawLine(ink, at(radius - stroke / 2 - 4.dp.toPx()), at(radius + stroke / 2), 3.dp.toPx(), StrokeCap.Round)
+            }
             for (tick in 20..120 step 20) {
                 val angle = Math.toRadians(160.0 + 220 * fraction(tick.toDouble()))
                 val text = measurer.measure(tick.toString(), tickStyle)
@@ -168,12 +244,13 @@ private fun Arc(level: Double?, unit: String) {
 
 /** Analogue instrument: a needle over a graduated fan. */
 @Composable
-private fun Needle(level: Double?, unit: String) {
+private fun Needle(level: Double?, unit: String, hold: Double?, scale: LevelScale) {
+    val mark = MaterialTheme.colorScheme.error
     val ink = MaterialTheme.colorScheme.onSurface
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val low = levelColor(0.0)
-    val middle = levelColor(75.0)
-    val high = levelColor(90.0)
+    val low = stepColor(LevelStep.LOW)
+    val middle = stepColor(LevelStep.MEDIUM)
+    val high = stepColor(LevelStep.HIGH)
     val value = animatedFraction(level)
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelMedium.copy(color = muted)
@@ -192,9 +269,11 @@ private fun Needle(level: Double?, unit: String) {
                 Offset(pivot.x - radius, pivot.y - radius), Size(radius * 2, radius * 2),
                 style = Stroke(5.dp.toPx()),
             )
-            zone(SCALE_MIN, 70.0, low)
-            zone(70.0, 85.0, middle)
-            zone(85.0, SCALE_MAX, high)
+            val medium = scale.mediumDb.coerceIn(SCALE_MIN, SCALE_MAX)
+            val top = scale.highDb.coerceIn(SCALE_MIN, SCALE_MAX)
+            zone(SCALE_MIN, medium, low)
+            zone(medium, top, middle)
+            zone(top, SCALE_MAX, high)
             for (tick in 20..120 step 2) {
                 val f = fraction(tick.toDouble())
                 val length = when {
@@ -210,6 +289,10 @@ private fun Needle(level: Double?, unit: String) {
                     drawText(text, topLeft = Offset(spot.x - text.size.width / 2, spot.y - text.size.height / 2))
                 }
             }
+            // A second, short needle, as on instruments with a maximum pointer.
+            if (hold != null) {
+                drawLine(mark, at(fraction(hold), radius * 0.72f), at(fraction(hold), radius + 4.dp.toPx()), 3.dp.toPx(), StrokeCap.Round)
+            }
             if (level != null) {
                 drawLine(ink, at(value, radius * 0.36f), at(value, radius - 8.dp.toPx()), 3.dp.toPx(), StrokeCap.Round)
             }
@@ -219,7 +302,7 @@ private fun Needle(level: Double?, unit: String) {
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Reading(level, this@BoxWithConstraints.maxWidth * 0.12f, readingColor(level), Modifier.alignByBaseline())
+            Reading(level, this@BoxWithConstraints.maxWidth * 0.12f, readingColor(level, scale), Modifier.alignByBaseline())
             Text(unit, Modifier.alignByBaseline(), style = MaterialTheme.typography.titleMedium, color = muted)
         }
     }
@@ -227,8 +310,8 @@ private fun Needle(level: Double?, unit: String) {
 
 /** Figures as large as possible on the colour of the level, readable across a room. */
 @Composable
-private fun Large(level: Double?, unit: String) {
-    val fill = if (level == null) MaterialTheme.colorScheme.surfaceVariant else levelColor(level)
+private fun Large(level: Double?, unit: String, hold: Double?, scale: LevelScale) {
+    val fill = if (level == null) MaterialTheme.colorScheme.surfaceVariant else levelColor(level, scale)
     val content = when {
         level == null -> MaterialTheme.colorScheme.onSurfaceVariant
         fill.luminance() > 0.3f -> Color(0xFF0A1214)
@@ -238,26 +321,29 @@ private fun Large(level: Double?, unit: String) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Reading(level, this@BoxWithConstraints.maxWidth * 0.36f, content)
             Text(unit, style = MaterialTheme.typography.headlineSmall, color = content)
+            if (hold != null) {
+                Text("Max ${hold.db()}", style = MaterialTheme.typography.headlineSmall.tabular(), color = content)
+            }
         }
     }
 }
 
-/** A, C and Z side by side as segmented bars; the line marks the last three seconds' highest level. */
+/** A, C and Z side by side as segmented bars; the line marks the highest recent level. */
 @Composable
-private fun Bars(state: MeterState, speed: Speed) {
+private fun Bars(state: MeterState, speed: Speed, peakHold: PeakHold, scales: (Weighting) -> LevelScale) {
     val track = MaterialTheme.colorScheme.surfaceVariant
     val ink = MaterialTheme.colorScheme.onSurface
-    val low = levelColor(0.0)
-    val middle = levelColor(75.0)
-    val high = levelColor(90.0)
-    val recent = state.trace.takeLast(HOLD_POINTS)
+    val low = stepColor(LevelStep.LOW)
+    val middle = stepColor(LevelStep.MEDIUM)
+    val high = stepColor(LevelStep.HIGH)
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Weighting.entries.forEach { weighting ->
             val level = state.snapshot?.get(weighting)?.get(speed)?.current
             val value = animatedFraction(level)
-            val hold = recent.maxOfOrNull { it[weighting][speed].current }?.let(::fraction)
+            val scale = scales(weighting)
+            val hold = peakHold.level(state, weighting, speed)?.let(::fraction)
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Canvas(Modifier.weight(1f).fillMaxWidth()) {
                     // Every bar carries its scale: no eye travel to a distant axis.
@@ -268,7 +354,7 @@ private fun Bars(state: MeterState, speed: Speed) {
                         val from = i / segments.toFloat()
                         val db = SCALE_MIN + (SCALE_MAX - SCALE_MIN) * from
                         val color = if (level == null || from >= value) track
-                        else if (db < 70) low else if (db < 85) middle else high
+                        else if (db < scale.mediumDb) low else if (db < scale.highDb) middle else high
                         drawRoundRect(
                             color,
                             Offset(left, size.height - (i + 1) * step + 1.dp.toPx()),
@@ -301,22 +387,22 @@ private fun Bars(state: MeterState, speed: Speed) {
 
 /** Last minute as coloured columns, with the Leq of the session as a dashed line. */
 @Composable
-private fun Trend(state: MeterState, weighting: Weighting, speed: Speed) {
+private fun Trend(state: MeterState, weighting: Weighting, speed: Speed, scale: LevelScale) {
     val levels = state.snapshot?.get(weighting)
     val level = levels?.get(speed)?.current
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val ink = MaterialTheme.colorScheme.onSurface
     val grid = MaterialTheme.colorScheme.outlineVariant
-    val low = levelColor(0.0)
-    val middle = levelColor(75.0)
-    val high = levelColor(90.0)
+    val low = stepColor(LevelStep.LOW)
+    val middle = stepColor(LevelStep.MEDIUM)
+    val high = stepColor(LevelStep.HIGH)
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelSmall.copy(color = muted)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val reading = maxWidth * 0.14f
         Column {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Reading(level, reading, readingColor(level), Modifier.alignByBaseline())
+                Reading(level, reading, readingColor(level, scale), Modifier.alignByBaseline())
                 Text("dB$weighting", Modifier.alignByBaseline(), style = MaterialTheme.typography.titleMedium, color = muted)
                 Text(
                     "- - Leq ${levels?.leq?.db() ?: EMPTY}",
@@ -343,7 +429,7 @@ private fun Trend(state: MeterState, weighting: Weighting, speed: Speed) {
                 val slot = (size.width - left) / 120
                 columns.forEachIndexed { i, db ->
                     drawRect(
-                        if (db < 70) low else if (db < 85) middle else high,
+                        if (db < scale.mediumDb) low else if (db < scale.highDb) middle else high,
                         Offset(size.width - (columns.size - i) * slot, y(db)),
                         Size(slot * 0.75f, size.height - y(db)),
                     )

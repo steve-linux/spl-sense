@@ -4,8 +4,10 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -24,7 +26,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,6 +40,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,17 +50,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import io.github.stevelinux.splsense.AlertSettings
 import io.github.stevelinux.splsense.LevelCamera
 import io.github.stevelinux.splsense.MediaSaver
 import io.github.stevelinux.splsense.MeterState
-import io.github.stevelinux.splsense.OverlayText
+import io.github.stevelinux.splsense.OverlayOptions
 import io.github.stevelinux.splsense.R
 import io.github.stevelinux.splsense.core.Speed
 import io.github.stevelinux.splsense.core.Weighting
-import java.text.DateFormat
-import java.util.Date
+import kotlinx.coroutines.flow.Flow
 
 private val PERMISSIONS = buildList {
     add(Manifest.permission.CAMERA)
@@ -69,10 +76,22 @@ fun CameraScreen(
     speed: Speed,
     onToggle: () -> Unit,
     onClose: () -> Unit,
+    options: OverlayOptions,
+    onOptions: (OverlayOptions) -> Unit,
+    alert: AlertSettings,
+    onAlert: (AlertSettings) -> Unit,
+    alerts: Flow<Double>,
+    savePlace: Boolean,
+    onSavePlace: (Boolean) -> Unit,
+    /** Keeps a picture with the session: its start, the second, whether it was automatic. */
+    onPhoto: (Long, Int, Boolean, Bitmap) -> Boolean,
 ) {
     BackHandler(onBack = onClose)
     CameraPermission(PERMISSIONS, R.string.camera_permission_text, onClose) {
-        CameraContent(state, weighting, speed, onToggle, onClose)
+        CameraContent(
+            state, weighting, speed, onToggle, onClose, options, onOptions,
+            alert, onAlert, alerts, savePlace, onSavePlace, onPhoto,
+        )
     }
 }
 
@@ -120,6 +139,7 @@ fun CameraPermission(
 
 private class SavedMedia(val uri: Uri, val mime: String)
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CameraContent(
     state: MeterState,
@@ -127,6 +147,15 @@ private fun CameraContent(
     speed: Speed,
     onToggle: () -> Unit,
     onClose: () -> Unit,
+    options: OverlayOptions,
+    onOptions: (OverlayOptions) -> Unit,
+    alert: AlertSettings,
+    onAlert: (AlertSettings) -> Unit,
+    alerts: Flow<Double>,
+    savePlace: Boolean,
+    onSavePlace: (Boolean) -> Unit,
+    /** Keeps a picture with the session: its start, the second, whether it was automatic. */
+    onPhoto: (Long, Int, Boolean, Bitmap) -> Boolean,
 ) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
@@ -140,7 +169,11 @@ private fun CameraContent(
     var message by remember { mutableStateOf<Int?>(null) }
     var saved by remember { mutableStateOf<SavedMedia?>(null) }
 
-    val text = overlayText(state, weighting, speed)
+    var choosing by remember { mutableStateOf(false) }
+    // Off again whenever the camera is closed, so it never shoots unexpectedly.
+    var automatic by remember { mutableStateOf(false) }
+
+    val text = overlayText(context, state, weighting, speed, options)
     SideEffect { camera.overlay = text }
 
     // Turning the phone would restart the screen and cut the video.
@@ -157,21 +190,56 @@ private fun CameraContent(
         if (!ready) message = R.string.camera_error
     }
 
-    fun done(uri: Uri?, mime: String) {
+    fun done(uri: Uri?, mime: String, kept: Boolean = false) {
         saved = uri?.let { SavedMedia(it, mime) }
-        message = if (uri == null) R.string.camera_save_error else R.string.camera_saved
+        message = when {
+            uri == null -> R.string.camera_save_error
+            kept -> R.string.camera_kept
+            else -> R.string.camera_saved
+        }
+    }
+
+    val latest by rememberUpdatedState(state)
+    fun shoot(auto: Boolean) {
+        val session = latest.startedAtMillis
+        val second = latest.snapshot?.seconds?.toInt()
+        busy = true
+        camera.takePhoto({ session != null && second != null && onPhoto(session, second, auto, it) }) { uri, kept ->
+            busy = false
+            done(uri, "image/jpeg", kept)
+        }
+    }
+
+    val watching = automatic && alert.enabled && ready
+    LaunchedEffect(watching) {
+        if (!watching) return@LaunchedEffect
+        val limiter = AutoPhotoLimiter()
+        alerts.collect {
+            val visible = owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+            if (visible && !busy && !recording && limiter.allows(SystemClock.elapsedRealtime())) shoot(auto = true)
+        }
+    }
+
+    if (choosing) {
+        ModalBottomSheet({ choosing = false }) {
+            OverlayOptionsPanel(
+                state, options, onOptions, savePlace, onSavePlace, automatic, { automatic = it }, alert, onAlert,
+            )
+        }
     }
 
     Column(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             AndroidView({ previewView }, Modifier.fillMaxSize())
-            OutlinedButton(
-                onClick = onClose,
-                modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
-                colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
-                    containerColor = Color.Black.copy(alpha = 0.5f), contentColor = Color.White,
-                ),
-            ) { Text(stringResource(R.string.camera_close)) }
+            val colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = Color.Black.copy(alpha = 0.5f), contentColor = Color.White,
+            )
+            OutlinedButton(onClose, Modifier.align(Alignment.TopStart).padding(12.dp), colors = colors) {
+                Text(stringResource(R.string.camera_close))
+            }
+            OutlinedButton({ choosing = true }, Modifier.align(Alignment.TopEnd).padding(12.dp), colors = colors) {
+                Text(stringResource(R.string.camera_options))
+            }
         }
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val note = message
@@ -188,6 +256,13 @@ private fun CameraContent(
                     }
                 }
             }
+            if (automatic && alert.enabled) {
+                Text(
+                    stringResource(R.string.auto_photo_on, alert.rule.thresholdDb, alert.rule.holdSeconds),
+                    color = Color(0xFF7FE3D4),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
             if (!state.running) {
                 Button(onToggle, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                     Text(stringResource(R.string.start))
@@ -195,13 +270,7 @@ private fun CameraContent(
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Button(
-                        onClick = {
-                            busy = true
-                            camera.takePhoto {
-                                busy = false
-                                done(it, "image/jpeg")
-                            }
-                        },
+                        onClick = { shoot(auto = false) },
                         enabled = ready && !busy && !recording,
                         modifier = Modifier.weight(1f).heightIn(min = 56.dp),
                     ) { Text(stringResource(R.string.camera_photo)) }
@@ -231,17 +300,21 @@ private fun CameraContent(
     }
 }
 
-@Composable
-private fun overlayText(state: MeterState, weighting: Weighting, speed: Speed): OverlayText {
-    val levels = state.snapshot?.get(weighting)
-    val time = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM).format(Date())
-    return OverlayText(
-        level = levels?.get(speed)?.current?.db() ?: "–",
-        unit = "dB$weighting",
-        details = listOfNotNull(
-            levels?.let { "Leq ${it.leq.db()}  Max ${it[speed].max.db()}" },
-            "SPL Sense  $time",
-            stringResource(R.string.uncalibrated_tag).takeIf { state.microphone?.correctionDb == null },
-        ),
-    )
+/** Keeps a noise that hovers around the threshold from filling the memory. */
+class AutoPhotoLimiter {
+    private var count = 0
+    private var last = 0L
+
+    /** Whether a picture may be taken at [now], in milliseconds; if so, it counts. */
+    fun allows(now: Long): Boolean {
+        if (count == MAX_PHOTOS || count > 0 && now - last < MIN_GAP_MS) return false
+        count++
+        last = now
+        return true
+    }
+
+    private companion object {
+        const val MAX_PHOTOS = 50
+        const val MIN_GAP_MS = 10_000
+    }
 }

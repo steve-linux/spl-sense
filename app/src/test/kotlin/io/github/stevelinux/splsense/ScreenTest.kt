@@ -42,6 +42,8 @@ import io.github.stevelinux.splsense.core.AlertRule
 import io.github.stevelinux.splsense.core.AlertStatus
 import io.github.stevelinux.splsense.core.CalibrationReading
 import io.github.stevelinux.splsense.core.ComparisonResult
+import io.github.stevelinux.splsense.core.EventRule
+import io.github.stevelinux.splsense.core.RollingLeq
 import io.github.stevelinux.splsense.core.LevelMeter
 import io.github.stevelinux.splsense.core.Snapshot
 import io.github.stevelinux.splsense.core.Speed
@@ -50,15 +52,23 @@ import io.github.stevelinux.splsense.core.SpectrumAnalyzer
 import io.github.stevelinux.splsense.core.SpectrumFrame
 import io.github.stevelinux.splsense.core.Weighting
 import io.github.stevelinux.splsense.ui.AutoCalibration
+import io.github.stevelinux.splsense.ui.AutoPhotoLimiter
+import io.github.stevelinux.splsense.ui.OverlayOptionsPanel
+import io.github.stevelinux.splsense.ui.loadPicture
+import io.github.stevelinux.splsense.ui.overlayText
 import io.github.stevelinux.splsense.ui.AutoCalibrationContent
 import io.github.stevelinux.splsense.ui.CalibrationScreen
 import io.github.stevelinux.splsense.ui.CameraScreen
 import io.github.stevelinux.splsense.ui.SplSenseScreen
 import io.github.stevelinux.splsense.ui.SplSenseTheme
 import io.github.stevelinux.splsense.ui.HistoryScreen
+import io.github.stevelinux.splsense.ui.EventCard
+import io.github.stevelinux.splsense.ui.EventPanel
 import io.github.stevelinux.splsense.ui.LevelDisplay
+import io.github.stevelinux.splsense.ui.LocationPanel
 import io.github.stevelinux.splsense.ui.MeasureScreen
 import io.github.stevelinux.splsense.ui.MonitorTool
+import io.github.stevelinux.splsense.ui.PeakHold
 import io.github.stevelinux.splsense.ui.PlanContent
 import io.github.stevelinux.splsense.ui.ReverbContent
 import io.github.stevelinux.splsense.ui.SpectrumScreen
@@ -67,6 +77,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.File
 import java.util.Random
@@ -98,6 +109,9 @@ class ScreenTest {
         compose.onNodeWithText("Giorno e notte").performClick()
         compose.onNodeWithText("24 h").performClick()
         assertEquals(24, app.settings.autoStopHours)
+        compose.onNodeWithText("Misura").performClick()
+        compose.onNodeWithText("Strumenti").performClick()
+        compose.onNodeWithText("Ferma da sola dopo").assertIsDisplayed()
         compose.onNodeWithText("Calibrazione").performClick()
         compose.onNodeWithText("Automatico (scelto da Android)").assertIsDisplayed()
     }
@@ -143,6 +157,106 @@ class ScreenTest {
         assertEquals(LevelDisplay.TABLE, display)
         app.settings.display = display
         assertEquals(LevelDisplay.TABLE, Settings(app).display)
+    }
+
+    @Test
+    @Config(qualifiers = "+w411dp-h1500dp")
+    fun eventControl() {
+        fun levels(vararg parts: Pair<Int, Double>) =
+            RollingLeq().apply { for ((seconds, db) in parts) repeat(seconds) { add(db, db + 8) } }
+        var event by mutableStateOf(EventSettings())
+        var state by mutableStateOf(measured(112.0))
+        show { Column(Modifier.padding(16.dp), Arrangement.spacedBy(16.dp)) {
+            if (event.enabled) EventCard(state, event)
+            EventPanel(event, state) { event = it }
+        } }
+        compose.onNodeWithText("Controlla il livello medio").performClick()
+        compose.onNodeWithText("5 min").performClick()
+        assertEquals(EventSettings(true, EventRule(windowMinutes = 5)), event)
+
+        // Desk, then audience: the later sound is 4 dB louder.
+        fun later(seconds: Int, by: Double) {
+            val last = state.trace.last()
+            val more = List(seconds * 10) {
+                last.copy(
+                    seconds = last.seconds + (it + 1) / 10.0,
+                    a = last.a.copy(block = 90 + by), c = last.c.copy(block = 95 + by / 2),
+                )
+            }
+            state = state.copy(snapshot = more.last(), trace = (state.trace + more).takeLast(600))
+            compose.waitForIdle()
+        }
+        compose.onNodeWithText("1. Misura in regia").performClick()
+        compose.onNodeWithText("Tieni fermo il telefono per 10 secondi").assertIsDisplayed()
+        later(11, 0.0)
+        compose.onNodeWithText("In regia: 90,0 dBA, 95,0 dBC", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("2. Misura dal pubblico").performClick()
+        later(11, 4.0)
+        assertEquals(4.0, event.rule.audienceA, 1e-9)
+        assertEquals(2.0, event.rule.audienceC, 1e-9)
+        app.settings.event = event
+        assertEquals(event, Settings(app).event)
+
+        state = state.copy(event = levels(240 to 87.0, 60 to 92.0).status(event.rule))
+        save("event")
+        compose.onNodeWithText("superi il limite tra", substring = true).assertIsDisplayed()
+        state = state.copy(event = levels(300 to 96.0).status(event.rule))
+        compose.onNodeWithText("Margine -5,0 dB").assertIsDisplayed()
+        save("event-over")
+    }
+
+    @Test
+    fun eventOnMeasureScreen() {
+        val event = EventSettings(true, EventRule(15, Weighting.A, 100, audienceA = 3.0))
+        val status = RollingLeq().apply { repeat(900) { add(95.0, 103.0) } }.status(event.rule)
+        val state = measured(128.0).copy(event = status)
+        var display by mutableStateOf(LevelDisplay.LARGE)
+        show {
+            MeasureScreen(state, Weighting.A, Speed.FAST, display, AlertSettings(), {}, {}, {}, {}, {}, {}, event = event)
+        }
+        for (each in listOf(LevelDisplay.LARGE, LevelDisplay.NEEDLE, LevelDisplay.BARS)) {
+            display = each
+            save("event-$each")
+        }
+    }
+
+    @Test
+    fun peakHold() {
+        val all = measured(112.0)
+        val top = all.trace.maxOf { it.a.fast.current }
+        var held = HeldLevels.after(null, all.trace.first())
+        all.trace.forEach { held = HeldLevels.after(held, it) }
+        val state = all.copy(held = held)
+        assertEquals(top, PeakHold.FIXED.level(state, Weighting.A, Speed.FAST)!!, 0.0)
+        assertEquals(null, PeakHold.OFF.level(state, Weighting.A, Speed.FAST))
+        assertEquals(
+            state.trace.takeLast(30).maxOf { it.c.slow.current }, PeakHold.S3.level(state, Weighting.C, Speed.SLOW)!!, 0.0,
+        )
+        var hold by mutableStateOf(PeakHold.S3)
+        var display by mutableStateOf(LevelDisplay.ARC)
+        var cleared = 0
+        show {
+            MeasureScreen(
+                state, Weighting.A, Speed.FAST, display, AlertSettings(), {}, {}, {}, {}, {}, {},
+                peakHold = hold, onPeakHold = { hold = it }, onResetHold = { cleared++ },
+            )
+        }
+        compose.onNodeWithText("Tieni il massimo: 3 s").performClick()
+        compose.onNodeWithText("fisso").performClick()
+        assertEquals(PeakHold.FIXED, hold)
+        for (each in listOf(LevelDisplay.ARC, LevelDisplay.NEEDLE, LevelDisplay.LARGE, LevelDisplay.BARS)) {
+            display = each
+            compose.waitForIdle()
+            save("hold-$each")
+        }
+        compose.onNodeWithText("Azzera").performClick()
+        compose.waitForIdle()
+        assertEquals(1, cleared)
+        display = LevelDisplay.ARC
+        compose.onNodeWithTag("level", useUnmergedTree = true).performTouchInput { click() }
+        assertEquals(2, cleared)
+        app.settings.peakHold = hold
+        assertEquals(PeakHold.FIXED, Settings(app).peakHold)
     }
 
     @Test
@@ -234,9 +348,135 @@ class ScreenTest {
 
     @Test
     fun cameraAsksForPermission() {
-        show { CameraScreen(MeterState(), Weighting.A, Speed.FAST, {}, {}) }
+        show {
+            CameraScreen(
+                MeterState(), Weighting.A, Speed.FAST, {}, {}, OverlayOptions(), {}, AlertSettings(), {},
+                app.meter.alerts, false, {}, { _, _, _, _ -> false },
+            )
+        }
         compose.onNodeWithText("Serve la fotocamera").assertIsDisplayed()
         save("camera-permission")
+    }
+
+    @Test
+    @Config(qualifiers = "+w400dp-h1500dp")
+    fun overlayOptions() {
+        val state = measured(94.0).copy(alert = AlertStatus(AlertRule(75, 1), events = 2))
+        var options by mutableStateOf(OverlayOptions())
+        var alert by mutableStateOf(AlertSettings())
+        var automatic by mutableStateOf(false)
+        show { OverlayOptionsPanel(state, options, { options = it }, false, {}, automatic, { automatic = it }, alert) { alert = it } }
+        compose.onNodeWithText("Spettro").performClick()
+        compose.onNodeWithText("Leq e massimo").performClick()
+        assertEquals(setOf(OverlayItem.DATE, OverlayItem.ALERT, OverlayItem.BANDS), options.items)
+        // An automatic photo needs the alert, so it is turned on as well.
+        compose.onNodeWithText("Foto automatica oltre la soglia").performScrollTo().performClick()
+        assertTrue(automatic && alert.enabled)
+        options = options.copy(note = "Sala prove, porta chiusa")
+        app.settings.overlay = options
+        assertEquals(options, Settings(app).overlay)
+        save("overlay-options")
+    }
+
+    @Test
+    @Config(qualifiers = "+w360dp-h800dp", fontScale = 1.3f)
+    fun largeText() {
+        var state by mutableStateOf(MeterState(running = true, reverb = ReverbCapture.Phase.SETTLING, reverbRejected = true))
+        shadowOf(app).grantPermissions(android.Manifest.permission.ACCESS_FINE_LOCATION)
+        show {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(16.dp)) {
+                ReverbContent(state, emptyList(), {}, {}, {}, {}, {})
+                LocationPanel(true, state) {}
+                MonitorTool(app.settings, state) {}
+            }
+        }
+        save("large-reverb")
+        state = MeterState(running = true, placeSearch = PlaceSearch.OFF)
+        compose.onNodeWithText("Accendi la posizione").assertExists()
+        save("large-place")
+        state = state.copy(placeSearch = PlaceSearch.NOT_FOUND)
+        compose.onNodeWithText("Posizione non trovata", substring = true).assertExists()
+        compose.onNodeWithText("7 giorni").performScrollTo()
+        save("large-monitor")
+    }
+
+    @Test
+    fun overlayOnPhotos() {
+        val alert = AlertStatus(AlertRule(75, 5), active = true, events = 3)
+        val state = measured(112.0).copy(alert = alert, place = Place(45.464211, 9.191383, 8.0))
+        val all = OverlayOptions(OverlayItem.entries.toSet(), "Sala prove, porta chiusa", place = true)
+        val full = overlayText(app, state, Weighting.A, Speed.FAST, all)
+        assertTrue(full.warning)
+        assertTrue(!overlayText(app, state.copy(alert = AlertStatus(AlertRule(85, 5))), Weighting.A, Speed.FAST, all).warning)
+        assertEquals("Sala prove, porta chiusa", full.details.first())
+        assertTrue("45.46421, 9.19138 (±8 m)" in full.details)
+        assertEquals(2, full.charts.size)
+        write(shot(1080, 1920, full), "photo-tall")
+        write(shot(1920, 1080, full), "photo-wide")
+        val long = overlayText(app, state, Weighting.C, Speed.SLOW, OverlayOptions(note = "Prova con un testo molto lungo ".repeat(5).take(100)))
+        write(shot(1080, 1920, long), "photo-note")
+
+        // Without the option the coordinates never reach the picture.
+        val plain = overlayText(app, state, Weighting.A, Speed.FAST, all.copy(items = emptySet(), note = "", place = false))
+        assertEquals(emptyList<String>(), plain.details)
+        assertTrue(!plain.warning && plain.charts.isEmpty())
+    }
+
+    @Test
+    fun photosInHistory() {
+        val start = 1_798_270_000_000
+        val writer = app.sessions.open(SessionInfo(start, "UNPROCESSED", "built-in", 130.0, true))
+        assertTrue("no file yet", !app.sessions.addPhoto(start, 0, false, shot(160, 90, overlay)))
+        LevelMeter(RATE, 100.0).process(noise(90)).forEach(writer::append)
+        writer.mark(Marker(21, "Passa un camion"))
+        assertTrue(app.sessions.addPhoto(start, 12, false, shot(1080, 1920, overlay)))
+        writer.forgetPlace()
+        writer.finish(SpectrumAnalyzer.LABELS.indices.map { 40.0 - it / 2 }, null)
+        app.sessions.closeActive()
+        assertEquals(1, app.sessions.list().single().photos.size)
+        // A slow photo may arrive after the end.
+        assertTrue(app.sessions.addPhoto(start, 64, true, shot(1920, 1080, overlay)))
+        val session = app.sessions.list().single()
+        assertEquals(listOf(12 to false, 64 to true), session.photos.map { it.second to it.automatic })
+        assertEquals(1600, maxOf(loadPicture(session.photos[0].file, 1600)!!.width, loadPicture(session.photos[0].file, 1600)!!.height))
+
+        show { HistoryScreen(app.sessions, running = false, DayScheme.ITALY) }
+        compose.waitUntil(5000) {
+            compose.onAllNodes(androidx.compose.ui.test.hasContentDescription("Foto 2 della misura")).fetchSemanticsNodes().isNotEmpty()
+        }
+        save("history-photos")
+        val report = ReportPdf(compose.activity, session.summary, "", DayScheme.ITALY, session.photos)
+        fun page(draw: (Canvas) -> Unit) = Bitmap.createBitmap(ReportPdf.WIDTH * 2, ReportPdf.HEIGHT * 2, Bitmap.Config.ARGB_8888)
+            .also { draw(Canvas(it).apply { scale(2f, 2f) }) }
+        write(page { report.draw(it) }, "report-photo-marks")
+        write(page { assertEquals(2, report.drawPhotos(it, 0)) }, "report-photos")
+
+        app.sessions.removePhoto(session, session.photos[0])
+        val rest = app.sessions.list().single()
+        assertEquals(listOf(64), rest.photos.map { it.second })
+        assertEquals(session.summary.copy(photos = rest.summary.photos, hourly = rest.summary.hourly), rest.summary)
+        app.sessions.delete(rest)
+        assertTrue(!rest.photos.single().file.exists())
+        assertTrue("session is gone", !app.sessions.addPhoto(start, 70, false, shot(160, 90, overlay)))
+    }
+
+    @Test
+    fun `automatic photos are spaced out and limited`() {
+        val limiter = AutoPhotoLimiter()
+        assertTrue(limiter.allows(500))
+        assertTrue(!limiter.allows(10_400))
+        assertEquals(49, (1..100).count { limiter.allows(500 + it * 10_000L) })
+    }
+
+    private val overlay = OverlayText("86,4", "dBA", listOf("Leq 81,0  Max 92,3"), warning = true)
+
+    /** A made-up street scene with the overlay on top. */
+    private fun shot(width: Int, height: Int, text: OverlayText) = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also {
+        val canvas = Canvas(it)
+        canvas.drawColor(android.graphics.Color.rgb(120, 160, 190))
+        val paint = android.graphics.Paint().apply { color = android.graphics.Color.rgb(95, 100, 105) }
+        canvas.drawRect(0f, height * 0.6f, width.toFloat(), height.toFloat(), paint)
+        LevelOverlay().draw(canvas, width, height, text)
     }
 
     @Test
@@ -383,6 +623,7 @@ class ScreenTest {
     }
 
     @Test
+    @Config(fontScale = 1.15f)
     fun comparison() {
         fun session(start: Long, offset: Double, bands: (Int) -> Double) {
             val writer = app.sessions.open(SessionInfo(start, "UNPROCESSED", "built-in", 130.0, true))

@@ -11,14 +11,26 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import androidx.core.content.ContextCompat
+import androidx.core.location.LocationManagerCompat
 import io.github.stevelinux.splsense.core.Place
 
+/** How the search is going; [OFF] means the location of the phone is turned off. */
+enum class PlaceSearch { SEARCHING, OFF, NOT_FOUND }
+
 /** Looks for the position with the phone's own receivers, for a short time only. */
-class LocationFinder(private val context: Context, private val onPlace: (Place) -> Unit) {
+class LocationFinder(
+    private val context: Context,
+    private val onPlace: (Place) -> Unit,
+    private val onSearch: (PlaceSearch) -> Unit,
+) {
     private val manager = context.getSystemService(LocationManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
     private var best = Float.MAX_VALUE
-    private val giveUp = Runnable(::stop)
+    private var waiting = false
+    private val giveUp = Runnable {
+        stop()
+        if (best == Float.MAX_VALUE) onSearch(PlaceSearch.NOT_FOUND)
+    }
 
     private val listener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
@@ -29,8 +41,13 @@ class LocationFinder(private val context: Context, private val onPlace: (Place) 
         }
 
         // Abstract before Android 11.
-        override fun onProviderEnabled(provider: String) = Unit
-        override fun onProviderDisabled(provider: String) = Unit
+        override fun onProviderEnabled(provider: String) {
+            if (waiting) start()
+        }
+
+        override fun onProviderDisabled(provider: String) {
+            if (!waiting && best == Float.MAX_VALUE && !LocationManagerCompat.isLocationEnabled(manager)) start()
+        }
 
         // Called only by Android 9 and earlier, which crash without it.
         @Suppress("OVERRIDE_DEPRECATION")
@@ -42,6 +59,9 @@ class LocationFinder(private val context: Context, private val onPlace: (Place) 
         if (!isAllowed(context)) return
         stop()
         best = Float.MAX_VALUE
+        // With the phone's location off, stay registered to hear when it is turned on.
+        waiting = !LocationManagerCompat.isLocationEnabled(manager)
+        onSearch(if (waiting) PlaceSearch.OFF else PlaceSearch.SEARCHING)
         val wanted = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
         for (provider in wanted.filter { it in manager.allProviders }) {
             try {
@@ -50,10 +70,11 @@ class LocationFinder(private val context: Context, private val onPlace: (Place) 
                 // GPS is off limits when only the approximate position is granted.
             }
         }
-        handler.postDelayed(giveUp, SEARCH_MILLIS)
+        if (!waiting) handler.postDelayed(giveUp, SEARCH_MILLIS)
     }
 
     fun stop() {
+        waiting = false
         handler.removeCallbacks(giveUp)
         manager.removeUpdates(listener)
     }

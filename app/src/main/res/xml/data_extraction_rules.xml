@@ -3,6 +3,8 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="calibration.xml" />
+        <!-- Pictures would soon exceed the size limit and stop the whole backup. -->
+        <exclude domain="file" path="photos/" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="calibration.xml" />

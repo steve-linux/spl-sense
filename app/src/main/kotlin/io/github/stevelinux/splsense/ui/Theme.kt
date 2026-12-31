@@ -6,6 +6,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import io.github.stevelinux.splsense.core.LevelScale
 import io.github.stevelinux.splsense.core.LevelStep
 
 private val Dark = darkColorScheme(
@@ -49,11 +50,14 @@ fun SplSenseTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Dark else Light, content = content)
 }
 
-/** Green up to 70 dB, amber up to 85, red above: the usual hearing-risk steps. */
+/** Green up to 70 dB, amber up to 85, red above, unless [scale] follows a limit set by the user. */
 @Composable
-fun levelColor(db: Double): Color {
+fun levelColor(db: Double, scale: LevelScale = LevelScale.HEARING): Color = stepColor(scale.step(db))
+
+@Composable
+fun stepColor(step: LevelStep): Color {
     val dark = isSystemInDarkTheme()
-    return when (LevelStep.of(db)) {
+    return when (step) {
         LevelStep.LOW -> if (dark) Color(0xFF7FE3D4) else Color(0xFF00796B)
         LevelStep.MEDIUM -> if (dark) Color(0xFFFFC857) else Color(0xFF9A6200)
         LevelStep.HIGH -> if (dark) Color(0xFFFF8A7A) else Color(0xFFB3261E)

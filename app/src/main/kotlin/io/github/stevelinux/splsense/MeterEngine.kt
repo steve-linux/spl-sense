@@ -24,6 +24,7 @@ import io.github.stevelinux.splsense.core.CalibrationReading
 import io.github.stevelinux.splsense.core.CorrectionFilter
 import io.github.stevelinux.splsense.core.DayLevels
 import io.github.stevelinux.splsense.core.DayScheme
+import io.github.stevelinux.splsense.core.EventStatus
 import io.github.stevelinux.splsense.core.HourlyLevels
 import io.github.stevelinux.splsense.core.LevelMeter
 import io.github.stevelinux.splsense.core.Marker
@@ -31,6 +32,7 @@ import io.github.stevelinux.splsense.core.Place
 import io.github.stevelinux.splsense.core.ReverbAnalysis
 import io.github.stevelinux.splsense.core.ReverbCapture
 import io.github.stevelinux.splsense.core.ReverbResult
+import io.github.stevelinux.splsense.core.RollingLeq
 import io.github.stevelinux.splsense.core.SessionInfo
 import io.github.stevelinux.splsense.core.Snapshot
 import io.github.stevelinux.splsense.core.Speed
@@ -64,23 +66,50 @@ data class InputOption(val key: String, val name: String?)
 data class MeterState(
     val running: Boolean = false,
     val failed: Boolean = false,
+    /** Start of the session being measured, which identifies it in the store. */
+    val startedAtMillis: Long? = null,
     val microphone: Microphone? = null,
     val snapshot: Snapshot? = null,
     val spectrum: SpectrumFrame? = null,
+    /** Highest levels shown since the user last cleared them. */
+    val held: HeldLevels? = null,
     /** Last minute, ten points per second. */
     val trace: List<Snapshot> = emptyList(),
     /** Narrow-band levels of the last minute, for the spectrogram. */
     val columns: List<FloatArray> = emptyList(),
     /** Null while the threshold alert is off. */
     val alert: AlertStatus? = null,
+    /** Null while the event control is off. */
+    val event: EventStatus? = null,
     val markers: List<Marker> = emptyList(),
     val place: Place? = null,
+    val placeSearch: PlaceSearch? = null,
     val hourly: HourlyState? = null,
     /** Null unless a reverberation measurement is under way. */
     val reverb: ReverbCapture.Phase? = null,
+    /** The last impulse was too weak to measure, so the app is listening again. */
+    val reverbRejected: Boolean = false,
     val captureProgress: Float? = null,
     val captureResult: CalibrationReading? = null,
 )
+
+/** Highest reading for every weighting and speed. */
+data class HeldLevels(private val levels: List<Double>) {
+    operator fun get(weighting: Weighting, speed: Speed) = levels[index(weighting, speed)]
+
+    companion object {
+        private fun index(weighting: Weighting, speed: Speed) = weighting.ordinal * Speed.entries.size + speed.ordinal
+
+        fun after(previous: HeldLevels?, snapshot: Snapshot) = HeldLevels(
+            Weighting.entries.flatMap { weighting ->
+                Speed.entries.map { speed ->
+                    val now = snapshot[weighting][speed].current
+                    previous?.let { maxOf(it[weighting, speed], now) } ?: now
+                }
+            },
+        )
+    }
+}
 
 /** Levels by hour and part of the day, refreshed once a second. */
 class HourlyState(val hours: List<Double?>, private val levels: Map<DayScheme, DayLevels>) {
@@ -119,6 +148,9 @@ class MeterEngine(
     @Volatile
     private var place: Place? = null
 
+    @Volatile
+    private var placeSearch: PlaceSearch? = null
+
     @VisibleForTesting
     internal var stopAfterSeconds: () -> Long = { settings.autoStopHours * 3600L }
 
@@ -141,6 +173,8 @@ class MeterEngine(
     private sealed interface Command {
         data object SelectInput : Command
         data object ReloadAlert : Command
+        data object ReloadEvent : Command
+        data object ResetHold : Command
         data class Mark(val marker: Marker) : Command
         data class Reverb(val start: Boolean) : Command
         data class Capture(val weighting: Weighting) : Command
@@ -156,6 +190,7 @@ class MeterEngine(
         stopping = false
         commands.clear()
         place = null
+        placeSearch = null
         mutableState.value = MeterState(running = true)
         worker = thread(name = "meter") {
             Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO)
@@ -179,6 +214,10 @@ class MeterEngine(
         place = value
     }
 
+    fun setPlaceSearch(value: PlaceSearch) {
+        placeSearch = value
+    }
+
     /** Adds a note to the running session at the given second. */
     fun mark(marker: Marker) {
         commands += Command.Mark(marker)
@@ -193,6 +232,11 @@ class MeterEngine(
         commands += Command.Reverb(false)
     }
 
+    /** Forgets the highest levels, so that [MeterState.held] starts again from the current one. */
+    fun resetHold() {
+        commands += Command.ResetHold
+    }
+
     fun removeLastReverb() = mutableReverbs.update { it.dropLast(1) }
 
     fun clearReverbs() {
@@ -202,6 +246,12 @@ class MeterEngine(
     fun setAlert(alert: AlertSettings) {
         settings.alert = alert
         commands += Command.ReloadAlert
+    }
+
+    /** Can change at any time: the levels of the last hour are always kept. */
+    fun setEvent(event: EventSettings) {
+        settings.event = event
+        commands += Command.ReloadEvent
     }
 
     /** Chooses a microphone by [InputOption.key]; null follows the system. */
@@ -247,6 +297,7 @@ class MeterEngine(
         var capture: CalibrationCapture? = null
         var captureWeighting = Weighting.A
         var reverb: ReverbCapture? = null
+        var reverbRejected = false
         var blocks = 0L
 
         while (!stopping) {
@@ -285,8 +336,13 @@ class MeterEngine(
                     }
                     Command.SelectInput -> record.preferredDevice = selectedDevice()
                     Command.ReloadAlert -> session.reloadAlert()
+                    Command.ReloadEvent -> session.updateEvent()
+                    Command.ResetHold -> session.held = null
                     is Command.Mark -> session.mark(command.marker)
-                    is Command.Reverb -> reverb = if (command.start) ReverbCapture(SAMPLE_RATE) else null
+                    is Command.Reverb -> {
+                        reverb = if (command.start) ReverbCapture(SAMPLE_RATE) else null
+                        reverbRejected = false
+                    }
                     is Command.Recalibrate -> {
                         command.change(session.microphone.key)
                         session.writer.discard()
@@ -300,8 +356,10 @@ class MeterEngine(
             session.process(block)
             if (reverb?.process(block) == ReverbCapture.Phase.DONE) {
                 val result = ReverbAnalysis.analyze(reverb.samples, SAMPLE_RATE, reverb.clipped)
-                mutableReverbs.update { it + result }
-                reverb = null
+                // A noise in the room can look like an impulse: it must not count as a measurement.
+                reverbRejected = !result.usable
+                if (result.usable) mutableReverbs.update { it + result }
+                reverb = if (result.usable) null else ReverbCapture(SAMPLE_RATE)
             }
             val snapshot = session.meter.snapshot()
             if (snapshot != null) capture?.add(snapshot[captureWeighting].block)
@@ -310,16 +368,21 @@ class MeterEngine(
             if (finished != null) capture = null
             mutableState.update {
                 it.copy(
+                    startedAtMillis = session.startedAt,
                     microphone = session.microphone,
                     snapshot = snapshot,
                     spectrum = session.spectrum,
+                    held = session.held,
                     trace = session.trace.toList(),
                     columns = session.columns.toList(),
                     alert = session.alert?.status,
+                    event = session.event,
                     place = place,
+                    placeSearch = placeSearch,
                     markers = session.markers.toList(),
                     hourly = session.hourlyState,
                     reverb = reverb?.phase,
+                    reverbRejected = reverbRejected,
                     captureProgress = capture?.progress,
                     captureResult = finished ?: it.captureResult,
                 )
@@ -340,8 +403,12 @@ class MeterEngine(
         var spectrum: SpectrumFrame? = null
             private set
         val markers = ArrayList<Marker>()
-        private val startedAt = System.currentTimeMillis()
+        var held: HeldLevels? = null
+        val startedAt = System.currentTimeMillis()
         private val hourly = HourlyLevels(startedAt, ZoneId.systemDefault())
+        private val rolling = RollingLeq()
+        var event: EventStatus? = null
+            private set
         private var savedPlace: Place? = null
         var hourlyState: HourlyState? = null
             private set
@@ -364,6 +431,10 @@ class MeterEngine(
             if (settings.alert.let { if (it.enabled) it.rule else null } != alert?.status?.rule) alert = newAlert()
         }
 
+        fun updateEvent() {
+            event = settings.event.takeIf { it.enabled }?.let { rolling.status(it.rule) }
+        }
+
         private fun newAlert() = settings.alert.takeIf { it.enabled }?.let { AlertMonitor(it.rule) }
 
         fun mark(marker: Marker) {
@@ -384,6 +455,8 @@ class MeterEngine(
                     if (found != null) writer.locate(found) else writer.forgetPlace()
                     savedPlace = found
                 }
+                rolling.add(it.laeq, it.lceq)
+                updateEvent()
                 hourly.add(it.second, it.laeq)
                 hourlyState = HourlyState(hourly.hours(), DayScheme.entries.associateWith(hourly::levels))
                 if (alert?.add(it.laeq) == true) mutableAlerts.tryEmit(it.laeq)
@@ -394,6 +467,7 @@ class MeterEngine(
                 if (columns.size > SPECTROGRAM_COLUMNS) columns.removeFirst()
             }
             meter.snapshot()?.let {
+                held = HeldLevels.after(held, it)
                 trace.addLast(it)
                 if (trace.size > TRACE_POINTS) trace.removeFirst()
             }

@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
@@ -38,6 +39,7 @@ import androidx.activity.compose.LocalActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.stevelinux.splsense.AlertSettings
 import io.github.stevelinux.splsense.SplSenseApp
 import io.github.stevelinux.splsense.MeasureService
 import io.github.stevelinux.splsense.R
@@ -59,24 +61,41 @@ fun SplSenseScreen(app: SplSenseApp) {
     var weighting by remember { mutableStateOf(app.settings.weighting) }
     var speed by remember { mutableStateOf(app.settings.speed) }
     var display by remember { mutableStateOf(app.settings.display) }
+    var peakHold by remember { mutableStateOf(app.settings.peakHold) }
+    var event by remember { mutableStateOf(app.settings.event) }
     var savePlace by remember { mutableStateOf(app.settings.savePlace) }
     var alert by remember { mutableStateOf(app.settings.alert) }
+    var overlay by remember { mutableStateOf(app.settings.overlay) }
     val toggle = rememberToggle(app, state.running)
+    val changeAlert = { value: AlertSettings -> alert = value; app.meter.setAlert(value) }
+    val changeSavePlace = { value: Boolean ->
+        savePlace = value
+        app.settings.savePlace = value
+        if (!value) app.meter.setPlace(null)
+        // A running measurement starts looking at once.
+        else if (state.running) MeasureService.start(app)
+    }
+    var fullScreen by rememberSaveable { mutableStateOf<FullScreen?>(null) }
 
     val view = LocalView.current
     val generating by app.generator.playing.collectAsStateWithLifecycle()
-    // A measurement of many hours should not keep the display lit.
-    val keepOn = generating || state.running && app.settings.autoStopHours < 8
+    // A measurement of many hours should not keep the display lit, unless the camera is waiting for a noise.
+    val keepOn = generating || state.running && (app.settings.autoStopHours < 8 || fullScreen == FullScreen.CAMERA)
     DisposableEffect(keepOn) {
         view.keepScreenOn = keepOn
         onDispose { view.keepScreenOn = false }
     }
 
-    var fullScreen by rememberSaveable { mutableStateOf<FullScreen?>(null) }
+    val tabs = rememberSaveableStateHolder()
     var planId by rememberSaveable { mutableStateOf("") }
     val close = { fullScreen = null }
     when (fullScreen) {
-        FullScreen.CAMERA -> return CameraScreen(state, weighting, speed, toggle, close)
+        FullScreen.CAMERA -> return CameraScreen(
+            state, weighting, speed, toggle, close,
+            options = overlay, onOptions = { overlay = it; app.settings.overlay = it },
+            alert = alert, onAlert = changeAlert, alerts = app.meter.alerts,
+            savePlace = savePlace, onSavePlace = changeSavePlace, onPhoto = app.sessions::addPhoto,
+        )
         FullScreen.AUTO_CALIBRATION ->
             return AutoCalibrationScreen(state, weighting, speed, app.meter, toggle, close)
         FullScreen.PLAN -> return PlanScreen(planId, app.plans, app.sessions, state, toggle, close)
@@ -104,25 +123,30 @@ fun SplSenseScreen(app: SplSenseApp) {
         },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
-            when (tab) {
+            // Every tab comes back as it was left.
+            tabs.SaveableStateProvider(tab) { when (tab) {
                 Tab.MEASURE -> MeasureScreen(
                     state, weighting, speed, display, alert,
                     onWeighting = { weighting = it; app.settings.weighting = it },
                     onSpeed = { speed = it; app.settings.speed = it },
                     onDisplay = { display = it; app.settings.display = it },
-                    onAlert = { alert = it; app.meter.setAlert(it) },
+                    onAlert = changeAlert,
                     onToggle = toggle,
                     onCamera = { fullScreen = FullScreen.CAMERA },
                     onMark = app.meter::mark,
                     autoStopHours = app.settings.autoStopHours,
                     savePlace = savePlace,
-                    onSavePlace = {
-                        savePlace = it
-                        app.settings.savePlace = it
-                        if (!it) app.meter.setPlace(null)
-                        // A running measurement starts looking at once.
-                        else if (state.running) MeasureService.start(app)
+                    onSavePlace = changeSavePlace,
+                    peakHold = peakHold,
+                    onPeakHold = {
+                        // A fixed mark starts from now, not from an old maximum.
+                        if (it == PeakHold.FIXED) app.meter.resetHold()
+                        peakHold = it
+                        app.settings.peakHold = it
                     },
+                    onResetHold = app.meter::resetHold,
+                    event = event,
+                    onEvent = { event = it; app.meter.setEvent(it) },
                 )
                 Tab.SPECTRUM -> SpectrumScreen(state, toggle)
                 Tab.TOOLS -> ToolsScreen(app, state, toggle) {
@@ -134,7 +158,7 @@ fun SplSenseScreen(app: SplSenseApp) {
                     state, weighting, app.meter, app.settings.inputKey, toggle,
                     onAuto = { fullScreen = FullScreen.AUTO_CALIBRATION },
                 )
-            }
+            } }
         }
     }
 }

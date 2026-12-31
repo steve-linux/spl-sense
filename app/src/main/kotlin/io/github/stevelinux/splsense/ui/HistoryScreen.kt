@@ -39,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.stevelinux.splsense.R
 import io.github.stevelinux.splsense.SavedSession
+import io.github.stevelinux.splsense.SessionPhoto
 import io.github.stevelinux.splsense.SessionStore
 import io.github.stevelinux.splsense.core.DayScheme
 import io.github.stevelinux.splsense.core.Place
@@ -59,6 +60,7 @@ fun HistoryScreen(store: SessionStore, running: Boolean, scheme: DayScheme) {
     // Picked for a comparison: first one session, then the other.
     var first by remember { mutableStateOf<SavedSession?>(null) }
     var second by remember { mutableStateOf<SavedSession?>(null) }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(running, revision) {
         sessions = withContext(Dispatchers.IO) { store.list() }
     }
@@ -95,6 +97,12 @@ fun HistoryScreen(store: SessionStore, running: Boolean, scheme: DayScheme) {
                     else -> null
                 },
                 picking = a != null, onReport = { reporting = it }, onDelete = { deleting = it },
+                onRemovePhoto = { photo ->
+                    scope.launch {
+                        withContext(Dispatchers.IO) { store.removePhoto(it, photo) }
+                        revision++
+                    }
+                },
             )
         }
     }
@@ -104,7 +112,10 @@ fun HistoryScreen(store: SessionStore, running: Boolean, scheme: DayScheme) {
         AlertDialog(
             onDismissRequest = { deleting = null },
             title = { Text(stringResource(R.string.delete_title)) },
-            text = { Text(stringResource(R.string.delete_text)) },
+            text = {
+                val photos = if (session.photos.isEmpty()) "" else " " + stringResource(R.string.delete_photos)
+                Text(stringResource(R.string.delete_text) + photos)
+            },
             confirmButton = {
                 TextButton(onClick = {
                     store.delete(session)
@@ -125,6 +136,7 @@ private fun ReportDialog(session: SavedSession, store: SessionStore, scheme: Day
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var note by rememberSaveable { mutableStateOf("") }
+    var photos by rememberSaveable { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     AlertDialog(
@@ -137,6 +149,9 @@ private fun ReportDialog(session: SavedSession, store: SessionStore, scheme: Day
                     label = { Text(stringResource(R.string.report_note_hint)) },
                     maxLines = 4,
                 )
+                if (session.photos.isNotEmpty()) {
+                    SwitchRow(stringResource(R.string.report_photos), photos) { photos = it }
+                }
                 if (failed) Text(stringResource(R.string.report_error), color = MaterialTheme.colorScheme.error)
             }
         },
@@ -146,7 +161,7 @@ private fun ReportDialog(session: SavedSession, store: SessionStore, scheme: Day
                 scope.launch {
                     val intent = withContext(Dispatchers.IO) {
                         try {
-                            store.shareReport(session, note, scheme)
+                            store.shareReport(session, note, scheme, photos)
                         } catch (_: IOException) {
                             null
                         }
@@ -168,6 +183,7 @@ private fun ReportDialog(session: SavedSession, store: SessionStore, scheme: Day
 private fun SessionCard(
     session: SavedSession, store: SessionStore, scheme: DayScheme,
     onCompare: (() -> Unit)?, picking: Boolean, onReport: () -> Unit, onDelete: () -> Unit,
+    onRemovePhoto: (SessionPhoto) -> Unit,
 ) {
     val context = LocalContext.current
     val summary = session.summary
@@ -191,7 +207,11 @@ private fun SessionCard(
             capacity = summary.curve.size.coerceAtLeast(2),
             Modifier.fillMaxWidth().height(100.dp).padding(top = 12.dp),
             marks = summary.markers.map { it.second / summary.seconds.toFloat() },
+            photos = session.photos.map { it.second / summary.seconds.toFloat() },
         )
+        if (session.photos.isNotEmpty()) {
+            Column(Modifier.padding(top = 12.dp)) { PhotoStrip(session, store, onRemovePhoto) }
+        }
         if (summary.markers.isNotEmpty()) {
             Column(Modifier.padding(top = 8.dp)) { MarkerList(summary.markers) }
         }
