@@ -2,6 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; font-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SPL Sense, fonometro per Android</title>
 <meta name="description" content="Fonometro gratuito e open source per Android, da calibrare con uno strumento di riferimento. Senza pubblicità, account né accesso a Internet.">
@@ -36,6 +37,7 @@
           <a href="https://github.com/steve-linux/spl-sense">Codice sorgente</a>
         </div>
         <p class="small">Per Android 8 o successivo. Versione di prova: la precisione non è ancora stata verificata con un fonometro reale.</p>
+        <p class="small next">Oggi si scarica la 0.4.1. Limite dell'evento, strumenti, posizione, confronto, note, massimo tenuto e foto automatica arrivano con la 0.6.0, in preparazione.</p>
       </div>
       <div class="gauge">
         <svg viewBox="0 0 640 390" aria-hidden="true">
@@ -107,6 +109,7 @@
 <section class="band ice" id="eventi">
   <div class="in split">
     <div>
+      <p class="next">In arrivo con la 0.6.0</p>
       <h2>Il limite di una serata, minuto per minuto</h2>
       <p class="lead">In un concerto conta di solito la media degli ultimi minuti, non il singolo colpo. L'app la calcola e la confronta con il limite che scegli.</p>
       <div class="ways">
@@ -122,6 +125,7 @@
 
 <section class="band dark views-band" id="strumenti">
   <div class="in">
+    <p class="next">In arrivo con la 0.6.0</p>
     <h2>Strumenti per sale e ambienti</h2>
     <div class="views tools">
       <figure><img src="img/riverbero.webp" width="822" height="790" loading="lazy" alt="Tempo di riverbero di 0,79 secondi, con il valore di ogni ottava"><figcaption>Tempo di riverbero</figcaption><p class="soft">Fai scoppiare un palloncino: l'app calcola l'RT60 per ottave, da 125 Hz a 8 kHz, e la media di più misure.</p></figure>

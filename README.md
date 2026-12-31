@@ -118,3 +118,6 @@ Le librerie usate (AndroidX, CameraX, Kotlin) hanno licenza Apache 2.0, compatib
 
 La cartella `site` contiene il sito, in HTML statico senza compilazione. `netlify.toml` indica a Netlify
 di pubblicarla così com'è. Il download dell'app rimanda alle versioni pubblicate su GitHub.
+
+Su GitHub Pages il sito si apre da `index.html` nella radice, che porta a `site/`. Le righe con classe `next` in
+`site/index.html` indicano le funzioni non ancora scaricabili: vanno tolte quando esce la versione che le contiene.
