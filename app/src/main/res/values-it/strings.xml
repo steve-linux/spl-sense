@@ -316,15 +316,23 @@
     <string name="event_limit">Limite: %1$d dB%2$s</string>
     <string name="event_colors">Con questo limite cambiano anche i colori del livello: rosso dal limite, ambra da 3 dB sotto. Vale per la ponderazione del limite.</string>
     <string name="event_note">Il limite giusto dipende dal luogo e dalle regole locali. Questo controllo non sostituisce una misura di legge.</string>
-    <string name="event_card">Leq degli ultimi %1$d min</string>
-    <string name="event_card_audience">Leq degli ultimi %1$d min, al pubblico</string>
+    <plurals name="event_card">
+        <item quantity="one">Leq dell\'ultimo minuto</item>
+        <item quantity="many">Leq degli ultimi %1$d min</item>
+        <item quantity="other">Leq degli ultimi %1$d min</item>
+    </plurals>
+    <plurals name="event_card_audience">
+        <item quantity="one">Leq dell\'ultimo minuto, al pubblico</item>
+        <item quantity="many">Leq degli ultimi %1$d min, al pubblico</item>
+        <item quantity="other">Leq degli ultimi %1$d min, al pubblico</item>
+    </plurals>
     <string name="event_limit_is">Limite %1$d</string>
     <string name="event_margin">Margine %1$s dB</string>
     <string name="event_idle">Avvia una misura.</string>
     <string name="event_wait">Raccolgo i primi secondi.</string>
-    <string name="event_over_in">Se continui così, superi il limite tra %1$s min.</string>
+    <string name="event_over_in">Se continui così, superi il limite tra %1$s.</string>
     <string name="event_stays_under">Se continui così, resti nel limite.</string>
-    <string name="event_back_in">Oltre il limite. Se continui così, rientri tra %1$s min.</string>
+    <string name="event_back_in">Oltre il limite. Se continui così, rientri tra %1$s.</string>
     <string name="event_stays_over">Oltre il limite, e a questo livello non rientri: abbassa.</string>
     <string name="event_filling">Finora %1$s su %2$s</string>
     <string name="audience_title">Differenza tra regia e pubblico</string>
@@ -334,4 +342,6 @@
     <string name="audience_there">2. Misura dal pubblico</string>
     <string name="audience_next">In regia: %1$s dBA, %2$s dBC. Ora vai dove il pubblico sente più forte, con lo stesso rumore rosa.</string>
     <string name="audience_measuring">Tieni fermo il telefono per %1$d secondi</string>
+    <string name="event_full">Calcolata su tutti i %1$s</string>
+    <string name="audience_reset">Azzera la differenza</string>
 </resources>

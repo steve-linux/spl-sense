@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -46,35 +47,41 @@ fun EventCard(state: MeterState, settings: EventSettings) {
     val rule = settings.rule
     val status = state.event
     val here = rule.audienceDb == 0.0
-    Panel(stringResource(if (here) R.string.event_card else R.string.event_card_audience, rule.windowMinutes)) {
+    Panel(pluralStringResource(if (here) R.plurals.event_card else R.plurals.event_card_audience, rule.windowMinutes, rule.windowMinutes)) {
         Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "${status?.leq?.db() ?: EMPTY} dB${rule.weighting}",
-                    style = MaterialTheme.typography.headlineMedium.tabular(),
-                    fontWeight = FontWeight.SemiBold,
+                SteadyText(
+                    "${status?.leq?.db() ?: EMPTY} dB${rule.weighting}", listOf("${100.0.db()} dB${rule.weighting}"),
+                    style = MaterialTheme.typography.headlineMedium.tabular().copy(fontWeight = FontWeight.SemiBold),
                     color = status?.let { stepColor(it.step()) } ?: MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Column {
                     Text(stringResource(R.string.event_limit_is, rule.limitDb))
-                    if (status != null) {
-                        Text(stringResource(R.string.event_margin, status.marginDb.signedDb()), style = MaterialTheme.typography.bodyLarge.tabular())
-                    }
-                }
-            }
-            if (status == null) {
-                Text(stringResource(R.string.event_idle))
-            } else {
-                Text(forecast(status))
-                val window = rule.windowMinutes * 60
-                if (status.filledSeconds < window) {
-                    Text(
-                        stringResource(R.string.event_filling, duration(status.filledSeconds), duration(window)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    SteadyText(
+                        stringResource(R.string.event_margin, status?.marginDb?.signedDb() ?: EMPTY),
+                        listOf(stringResource(R.string.event_margin, (-10.0).signedDb())),
+                        style = MaterialTheme.typography.bodyLarge.tabular(),
                     )
                 }
             }
+            val longest = timeLeft(599)
+            SteadyText(
+                if (status == null) stringResource(R.string.event_idle) else forecast(status),
+                listOf(
+                    stringResource(R.string.event_over_in, longest), stringResource(R.string.event_back_in, longest),
+                    stringResource(R.string.event_stays_over), stringResource(R.string.event_stays_under),
+                ),
+            )
+            val window = rule.windowMinutes * 60
+            val filling = stringResource(
+                R.string.event_filling, duration(status?.filledSeconds ?: 0), duration(window),
+            )
+            SteadyText(
+                if (status == null || status.filledSeconds < window) filling else stringResource(R.string.event_full, duration(window)),
+                listOf(filling),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -90,9 +97,9 @@ private fun forecast(status: EventStatus): String {
     val seconds = status.crossingSeconds
     return when {
         status.filledSeconds < 10 -> stringResource(R.string.event_wait)
-        status.over && seconds != null -> stringResource(R.string.event_back_in, duration(seconds))
+        status.over && seconds != null -> stringResource(R.string.event_back_in, timeLeft(seconds))
         status.over -> stringResource(R.string.event_stays_over)
-        seconds != null -> stringResource(R.string.event_over_in, duration(seconds))
+        seconds != null -> stringResource(R.string.event_over_in, timeLeft(seconds))
         else -> stringResource(R.string.event_stays_under)
     }
 }
@@ -185,10 +192,14 @@ private fun AudienceCorrection(rule: EventRule, state: MeterState, onChange: (Ev
             Text("${value.signedDb()} dB$weighting", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.tabular())
             val lower = stringResource(R.string.cal_minus)
             val raise = stringResource(R.string.cal_plus)
-            TextButton({ move(-0.5) }, Modifier.semantics { contentDescription = "$lower, dB$weighting" }) { Text("−0.5") }
-            TextButton({ move(0.5) }, Modifier.semantics { contentDescription = "$raise, dB$weighting" }) { Text("+0.5") }
+            TextButton({ move(-0.5) }, Modifier.semantics { contentDescription = "$lower, dB$weighting" }) { Text("−${0.5.db()}") }
+            TextButton({ move(0.5) }, Modifier.semantics { contentDescription = "$raise, dB$weighting" }) { Text("+${0.5.db()}") }
         }
     }
+    TextButton(
+        { onChange(rule.copy(audienceA = 0.0, audienceC = 0.0)) },
+        enabled = rule.audienceA != 0.0 || rule.audienceC != 0.0,
+    ) { Text(stringResource(R.string.audience_reset)) }
     when {
         !state.running || now == null -> Text(stringResource(R.string.audience_idle))
         start != null -> {

@@ -2,6 +2,8 @@ package io.github.stevelinux.splsense.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
@@ -26,6 +29,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -62,84 +66,100 @@ fun MeasureScreen(
     onEvent: (EventSettings) -> Unit = {},
 ) {
     val levels = state.snapshot?.get(weighting)
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        LevelDisplayView(display, state, weighting, speed, peakHold, onResetHold, event)
-        LevelDisplayPicker(display, onDisplay)
-        // The other two show the maxima anyway.
-        if (display != LevelDisplay.TREND && display != LevelDisplay.TABLE) {
-            PeakHoldPicker(peakHold, onPeakHold, peakHold.level(state, weighting, speed), "dB$weighting", onResetHold)
-        }
-        Status(state)
-        if (event.enabled) EventCard(state, event)
+    val content = @Composable { withButton: Boolean ->
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            LevelDisplayView(display, state, weighting, speed, peakHold, onResetHold, event)
+            LevelDisplayPicker(display, onDisplay)
+            // The other two show the maxima anyway.
+            if (display != LevelDisplay.TREND && display != LevelDisplay.TABLE) {
+                PeakHoldPicker(peakHold, onPeakHold, peakHold.level(state, weighting, speed), "dB$weighting", onResetHold)
+            }
+            Status(state)
+            if (event.enabled) EventCard(state, event)
 
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Choice(Weighting.entries, weighting, { it.name }, onWeighting, Modifier.weight(1f))
-            Choice(
-                Speed.entries, speed,
-                { stringResource(if (it == Speed.FAST) R.string.fast else R.string.slow) },
-                onSpeed, Modifier.weight(1f),
-            )
-        }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Choice(Weighting.entries, weighting, { it.name }, onWeighting, Modifier.weight(1f))
+                Choice(
+                    Speed.entries, speed,
+                    { stringResource(if (it == Speed.FAST) R.string.fast else R.string.slow) },
+                    onSpeed, Modifier.weight(1f),
+                )
+            }
 
-        StartStopButton(state.running, onToggle)
-        if (autoStopHours > 0) {
-            Text(
-                stringResource(R.string.auto_stop_active, autoStopHours),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        OutlinedButton(onCamera, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.camera_open))
-        }
+            if (withButton) StartStopButton(state.running, onToggle)
+            if (autoStopHours > 0) {
+                Text(
+                    stringResource(R.string.auto_stop_active, autoStopHours),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            OutlinedButton(onCamera, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.camera_open))
+            }
 
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatRow(
-                stringResource(R.string.leq) to levels?.leq?.db(),
-                stringResource(R.string.min) to levels?.get(speed)?.min?.db(),
-                stringResource(R.string.max) to levels?.get(speed)?.max?.db(),
-                stringResource(R.string.peak) to state.snapshot?.lcPeak?.db(),
-            )
-            StatRow(
-                "L10" to levels?.l10?.db(),
-                "L50" to levels?.l50?.db(),
-                "L90" to levels?.l90?.db(),
-                stringResource(R.string.time) to state.snapshot?.let { duration(it.seconds.toInt()) },
-            )
-        }
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                StatRow(
+                    stringResource(R.string.leq) to levels?.leq?.db(),
+                    stringResource(R.string.min) to levels?.get(speed)?.min?.db(),
+                    stringResource(R.string.max) to levels?.get(speed)?.max?.db(),
+                    stringResource(R.string.peak) to state.snapshot?.lcPeak?.db(),
+                )
+                StatRow(
+                    "L10" to levels?.l10?.db(),
+                    "L50" to levels?.l50?.db(),
+                    "L90" to levels?.l90?.db(),
+                    stringResource(R.string.time) to state.snapshot?.let { duration(it.seconds.toInt()) },
+                )
+            }
 
-        // The trend display shows the same minute already.
-        if (display != LevelDisplay.TREND) {
-            Panel(stringResource(R.string.last_minute)) {
-                Curve(
-                    state.trace.map { it[weighting][speed].current },
-                    capacity = 600,
-                    Modifier.fillMaxWidth().height(140.dp).padding(top = 12.dp),
+            // The trend display shows the same minute already.
+            if (display != LevelDisplay.TREND) {
+                Panel(stringResource(R.string.last_minute)) {
+                    Curve(
+                        state.trace.map { it[weighting][speed].current },
+                        capacity = 600,
+                        Modifier.fillMaxWidth().height(140.dp).padding(top = 12.dp),
+                    )
+                }
+            }
+
+            MarkerPanel(state, onMark)
+            AlertPanel(alert, state.alert, onAlert)
+            EventPanel(event, state, onEvent)
+            LocationPanel(savePlace, state, onSavePlace)
+
+            Panel(stringResource(R.string.exposure)) {
+                Row(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+                    val s = state.snapshot
+                    Stat(stringResource(R.string.dose_niosh), s?.nioshDose?.let { "${it.db()}%" } ?: EMPTY, Modifier.weight(1f))
+                    Stat(stringResource(R.string.dose_osha), s?.oshaDose?.let { "${it.db()}%" } ?: EMPTY, Modifier.weight(1f))
+                    Stat("LEX,8h", s?.lex8h?.db() ?: EMPTY, Modifier.weight(1f))
+                }
+                Text(
+                    stringResource(R.string.dose_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
+    }
 
-        MarkerPanel(state, onMark)
-        AlertPanel(alert, state.alert, onAlert)
-        EventPanel(event, state, onEvent)
-        LocationPanel(savePlace, state, onSavePlace)
-
-        Panel(stringResource(R.string.exposure)) {
-            Row(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-                val s = state.snapshot
-                Stat(stringResource(R.string.dose_niosh), s?.nioshDose?.let { "${it.db()}%" } ?: EMPTY, Modifier.weight(1f))
-                Stat(stringResource(R.string.dose_osha), s?.oshaDose?.let { "${it.db()}%" } ?: EMPTY, Modifier.weight(1f))
-                Stat("LEX,8h", s?.lex8h?.db() ?: EMPTY, Modifier.weight(1f))
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // The button stays in reach whatever the rest of the page holds, unless the phone lies on its side.
+        val pinned = maxHeight >= 400.dp
+        Column {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                content(!pinned)
             }
-            Text(
-                stringResource(R.string.dose_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (pinned) {
+                HorizontalDivider()
+                Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { StartStopButton(state.running, onToggle) }
+            }
         }
     }
 }
@@ -158,8 +178,13 @@ private fun Status(state: MeterState) {
         correction == null -> stringResource(R.string.not_calibrated) to false
         else -> stringResource(R.string.calibrated, correction.signedDb()) to false
     }
-    Text(
-        text,
+    // Warnings come and go while measuring.
+    val others = if (!state.running) emptyList() else listOf(
+        stringResource(R.string.clipping), stringResource(R.string.muted),
+        stringResource(R.string.alert_active, 100), stringResource(R.string.not_calibrated),
+    )
+    SteadyText(
+        text, others,
         style = MaterialTheme.typography.bodyMedium,
         color = if (warning) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
@@ -226,19 +251,23 @@ fun Curve(
         }
         val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))
         drawPath(path, line, style = Stroke(2.dp.toPx(), join = StrokeJoin.Round))
-        marks.forEachIndexed { i, position ->
-            val x = left + (size.width - left) * position.coerceIn(0f, 1f)
-            val text = measurer.measure("${i + 1}", style)
-            drawLine(style.color, Offset(x, text.size.height.toFloat()), Offset(x, size.height), 1.dp.toPx())
-            drawText(text, topLeft = Offset((x - text.size.width / 2).coerceAtMost(size.width - text.size.width), 0f))
+        val labelHeight = measurer.measure("1", style).size.height.toFloat()
+        fun labels(positions: List<Float>, name: (Int) -> String, style: TextStyle, top: Float) {
+            val xs = positions.map { left + (size.width - left) * it.coerceIn(0f, 1f) }
+            markLabels(xs, size.width, 4.dp.toPx(), name) { measurer.measure(it, style).size.width.toFloat() }
+                .forEach { (text, x) -> drawText(measurer.measure(text, style), topLeft = Offset(x, top)) }
         }
+        marks.forEach { position ->
+            val x = left + (size.width - left) * position.coerceIn(0f, 1f)
+            drawLine(style.color, Offset(x, labelHeight), Offset(x, size.height), 1.dp.toPx())
+        }
+        labels(marks, { "${it + 1}" }, style, 0f)
         // Notes are labelled at the top, photos at the bottom.
-        photos.forEachIndexed { i, position ->
+        val top = size.height - labelHeight
+        photos.forEach { position ->
             val x = left + (size.width - left) * position.coerceIn(0f, 1f)
-            val text = measurer.measure(photoLabels[i], photoStyle)
-            val top = size.height - text.size.height
             drawLine(photoStyle.color, Offset(x, 0f), Offset(x, top), 1.dp.toPx(), pathEffect = dash)
-            drawText(text, topLeft = Offset((x - text.size.width / 2).coerceAtMost(size.width - text.size.width), top))
         }
+        labels(photos, { photoLabels[it] }, photoStyle, top)
     }
 }

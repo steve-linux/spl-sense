@@ -99,7 +99,7 @@ fun CalibrationScreen(
                     OutlinedButton(
                         onClick = { meter.setCorrection((correction ?: 0.0) - 0.5) },
                         Modifier.semantics { contentDescription = lower },
-                    ) { Text("−0.5") }
+                    ) { Text("−${0.5.db()}") }
                     Text(
                         (correction ?: 0.0).signedDb() + " dB",
                         style = MaterialTheme.typography.titleMedium.tabular(),
@@ -107,7 +107,7 @@ fun CalibrationScreen(
                     OutlinedButton(
                         onClick = { meter.setCorrection((correction ?: 0.0) + 0.5) },
                         Modifier.semantics { contentDescription = raise },
-                    ) { Text("+0.5") }
+                    ) { Text("+${0.5.db()}") }
                 }
                 if (correction != null) {
                     TextButton(onClick = { meter.setCorrection(null) }) {

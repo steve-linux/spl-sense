@@ -1,6 +1,6 @@
 # Manuale d'uso di SPL Sense
 
-Versione dell'app: **0.6.0** · Android 8 o successivo
+Versione dell'app: **0.6.1** · Android 8 o successivo
 
 **[Scarica il manuale in PDF](https://github.com/steve-linux/spl-sense/raw/main/docs/SPL-Sense-manuale.pdf)**
 
@@ -160,6 +160,8 @@ In basso trovi le cinque parti dell'app:
 3. Appoggia il telefono, o tienilo fermo, e resta in silenzio.
 4. Aspetta. Per un rumore che varia, misura abbastanza a lungo da comprenderne le variazioni.
 5. Premi **Ferma e salva**. La misura finisce nello [Storico](#9-storico-pdf-e-csv).
+
+Il pulsante resta in fondo allo schermo anche quando scorri la pagina, tranne con il telefono in orizzontale.
 
 Ogni volta che premi **Avvia** comincia una sessione nuova e tutti i valori ripartono da zero. Le misure
 più brevi di un secondo non vengono salvate.
@@ -389,7 +391,7 @@ Se il telefono sta in regia ma il limite vale dove sta il pubblico, l'app può a
 3. Senza toccare il volume, vai dove il pubblico sente più forte e premi **2. Misura dal pubblico**.
 
 L'app ricava una differenza per dBA e una per dBC, perché i bassi si distribuiscono in modo diverso. Puoi anche
-scriverle a mano con **−0.5** e **+0.5**. Rifai la misura se sposti il telefono o le casse.
+scriverle a mano con **−0,5** e **+0,5**, o tornare a zero con **Azzera la differenza**. Rifai la misura se sposti il telefono o le casse.
 
 La differenza vale per la media, il margine e i colori. Il livello mostrato, il Leq della sessione e i file salvati
 restano quelli misurati dal telefono.
@@ -615,7 +617,7 @@ insoliti possono impedire la lettura: in quel caso [scrivi il livello](#scrivend
 
 ### Correzione manuale
 
-Nel riquadro **Correzione manuale** i pulsanti **−0.5** e **+0.5** cambiano la correzione di mezzo dB. Usali se
+Nel riquadro **Correzione manuale** i pulsanti **−0,5** e **+0,5** cambiano la correzione di mezzo dB. Usali se
 conosci già il valore o per un piccolo ritocco. Ogni pressione avvia una nuova sessione.
 
 ### Verificare il risultato
@@ -728,6 +730,7 @@ mancano solo lo spettro medio e i conteggi dell'avviso.
 <img src="manuale/foto-storico.webp" width="300" alt="Una sessione nello storico con due foto, segnate F1 e F2 anche sul grafico">
 
 Le foto scattate durante la misura compaiono sotto il grafico, dove sono segnate con **F1**, **F2** e così via.
+Quelle scattate a breve distanza hanno un segno unico, per esempio **F2–F4**.
 Tocca una foto per vederla intera, condividerla o toglierla dalla misura.
 
 L'app ne tiene una copia ridotta: se cancelli la foto dalla galleria, qui resta, e viceversa. Le copie non entrano
@@ -908,16 +911,14 @@ verificata** con un fonometro reale.
 
 ### Funzioni ancora da provare
 
-I test automatici passano, ma con segnali e display simulati. Le funzioni della 0.5 sono state provate anche su
-un telefono con Android 14. Al momento della versione 0.6.0 restano da provare su telefoni reali:
+I test automatici passano, ma con segnali e display simulati. Quasi tutte le funzioni sono state provate anche
+su un telefono con Android 14. Al momento della versione 0.6.1 restano da provare su telefoni reali:
 
 - la lettura di un fonometro vero nella taratura automatica;
 - i microfoni USB;
 - il valore del tempo di riverbero e la posizione all'aperto;
-- la vibrazione dell'avviso, corretta nella 0.6.0;
 - le misure lunghe molte ore a schermo spento;
-- le novità della 0.6.0: riquadri scelti da te, foto collegate alla misura, foto automatica,
-  **Tieni il massimo**, limite dell'evento e differenza tra regia e pubblico.
+- la differenza tra regia e pubblico con un vero impianto.
 
 Se le provi, [segnala com'è andata](https://github.com/steve-linux/spl-sense/issues), indicando modello del
 telefono e versione di Android.

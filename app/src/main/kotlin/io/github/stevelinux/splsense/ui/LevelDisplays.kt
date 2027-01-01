@@ -164,9 +164,9 @@ fun PeakHoldPicker(
                 }
             }
         }
-        if (held != null) Text("${held.db()} $unit", style = MaterialTheme.typography.titleMedium.tabular())
-        if (held != null && selected == PeakHold.FIXED) {
-            TextButton(onReset) { Text(stringResource(R.string.hold_reset)) }
+        if (selected != PeakHold.OFF) Text("${held?.db() ?: EMPTY} $unit", style = MaterialTheme.typography.titleMedium.tabular())
+        if (selected == PeakHold.FIXED) {
+            TextButton(onReset, enabled = held != null) { Text(stringResource(R.string.hold_reset)) }
         }
     }
 }

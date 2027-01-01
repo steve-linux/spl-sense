@@ -18,6 +18,7 @@ import io.github.stevelinux.splsense.core.dailyExposure
 import io.github.stevelinux.splsense.ui.db
 import io.github.stevelinux.splsense.ui.duration
 import io.github.stevelinux.splsense.ui.loadPicture
+import io.github.stevelinux.splsense.ui.markLabels
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
@@ -219,20 +220,17 @@ class ReportPdf(
         shape.style = Paint.Style.STROKE
         shape.strokeWidth = 1.2f
         drawPath(path, shape)
-        shape.color = MUTED
         shape.strokeWidth = 0.5f
-        summary.markers.forEachIndexed { i, marker ->
-            val x = PLOT_X + (RIGHT - PLOT_X) * (marker.second / summary.seconds.toFloat()).coerceAtMost(1f)
-            drawLine(x, top, x, top + height, shape)
-            label("${i + 1}", x, top - 2, 7f, MUTED, align = Paint.Align.CENTER)
+        fun lines(seconds: List<Int>, color: Int, y: Float, name: (Int) -> String) {
+            val xs = seconds.map { PLOT_X + (RIGHT - PLOT_X) * (it / summary.seconds.toFloat()).coerceAtMost(1f) }
+            shape.color = color
+            xs.forEach { drawLine(it, top, it, top + height, shape) }
+            val paint = Paint().apply { textSize = 7f }
+            markLabels(xs, RIGHT, 2f, name, paint::measureText).forEach { (text, x) -> label(text, x, y, 7f, color) }
         }
-        shape.color = ACCENT
-        photos.forEachIndexed { i, photo ->
-            val x = PLOT_X + (RIGHT - PLOT_X) * (photo.second / summary.seconds.toFloat()).coerceAtMost(1f)
-            drawLine(x, top, x, top + height, shape)
-            label(context.getString(R.string.photo_mark, i + 1), x + 2, top + height - 3, 7f, ACCENT)
-        }
-        val bottom = top + height + 12
+        lines(summary.markers.map { it.second }, MUTED, top - 2) { "${it + 1}" }
+        val bottom = top + height + if (photos.isEmpty()) 12 else 20
+        lines(photos.map { it.second }, ACCENT, top + height + 8) { context.getString(R.string.photo_mark, it + 1) }
         label("00:00", PLOT_X, bottom, 8f, MUTED)
         label(duration(summary.seconds), RIGHT, bottom, 8f, MUTED, align = Paint.Align.RIGHT)
         return bottom

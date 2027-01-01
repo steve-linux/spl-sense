@@ -18,60 +18,61 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.stevelinux.splsense.core.AlertRule
+import io.github.stevelinux.splsense.core.AlertStatus
+import io.github.stevelinux.splsense.core.BandDecay
+import io.github.stevelinux.splsense.core.CalibrationReading
+import io.github.stevelinux.splsense.core.ComparisonResult
 import io.github.stevelinux.splsense.core.DayScheme
 import io.github.stevelinux.splsense.core.DecayRange
-import io.github.stevelinux.splsense.core.BandDecay
+import io.github.stevelinux.splsense.core.EventRule
 import io.github.stevelinux.splsense.core.HourlyLevels
+import io.github.stevelinux.splsense.core.LevelMeter
 import io.github.stevelinux.splsense.core.Marker
 import io.github.stevelinux.splsense.core.Place
 import io.github.stevelinux.splsense.core.ReverbCapture
 import io.github.stevelinux.splsense.core.ReverbResult
-import io.github.stevelinux.splsense.core.SecondRecord
-import io.github.stevelinux.splsense.core.AlertRule
-import io.github.stevelinux.splsense.core.AlertStatus
-import io.github.stevelinux.splsense.core.CalibrationReading
-import io.github.stevelinux.splsense.core.ComparisonResult
-import io.github.stevelinux.splsense.core.EventRule
 import io.github.stevelinux.splsense.core.RollingLeq
-import io.github.stevelinux.splsense.core.LevelMeter
-import io.github.stevelinux.splsense.core.Snapshot
-import io.github.stevelinux.splsense.core.Speed
+import io.github.stevelinux.splsense.core.SecondRecord
 import io.github.stevelinux.splsense.core.SessionInfo
+import io.github.stevelinux.splsense.core.Snapshot
 import io.github.stevelinux.splsense.core.SpectrumAnalyzer
 import io.github.stevelinux.splsense.core.SpectrumFrame
+import io.github.stevelinux.splsense.core.Speed
 import io.github.stevelinux.splsense.core.Weighting
 import io.github.stevelinux.splsense.ui.AutoCalibration
-import io.github.stevelinux.splsense.ui.AutoPhotoLimiter
-import io.github.stevelinux.splsense.ui.OverlayOptionsPanel
-import io.github.stevelinux.splsense.ui.loadPicture
-import io.github.stevelinux.splsense.ui.overlayText
 import io.github.stevelinux.splsense.ui.AutoCalibrationContent
+import io.github.stevelinux.splsense.ui.AutoPhotoLimiter
 import io.github.stevelinux.splsense.ui.CalibrationScreen
 import io.github.stevelinux.splsense.ui.CameraScreen
-import io.github.stevelinux.splsense.ui.SplSenseScreen
-import io.github.stevelinux.splsense.ui.SplSenseTheme
-import io.github.stevelinux.splsense.ui.HistoryScreen
 import io.github.stevelinux.splsense.ui.EventCard
 import io.github.stevelinux.splsense.ui.EventPanel
+import io.github.stevelinux.splsense.ui.HistoryScreen
 import io.github.stevelinux.splsense.ui.LevelDisplay
 import io.github.stevelinux.splsense.ui.LocationPanel
 import io.github.stevelinux.splsense.ui.MeasureScreen
 import io.github.stevelinux.splsense.ui.MonitorTool
+import io.github.stevelinux.splsense.ui.OverlayOptionsPanel
 import io.github.stevelinux.splsense.ui.PeakHold
 import io.github.stevelinux.splsense.ui.PlanContent
 import io.github.stevelinux.splsense.ui.ReverbContent
 import io.github.stevelinux.splsense.ui.SpectrumScreen
+import io.github.stevelinux.splsense.ui.SplSenseScreen
+import io.github.stevelinux.splsense.ui.SplSenseTheme
+import io.github.stevelinux.splsense.ui.loadPicture
+import io.github.stevelinux.splsense.ui.markLabels
+import io.github.stevelinux.splsense.ui.overlayText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -196,6 +197,10 @@ class ScreenTest {
         assertEquals(2.0, event.rule.audienceC, 1e-9)
         app.settings.event = event
         assertEquals(event, Settings(app).event)
+        compose.onNodeWithText("Azzera la differenza").performClick()
+        assertEquals(0.0, event.rule.audienceA, 0.0)
+        assertEquals(0.0, event.rule.audienceC, 0.0)
+        event = app.settings.event
 
         state = state.copy(event = levels(240 to 87.0, 60 to 92.0).status(event.rule))
         save("event")
@@ -218,6 +223,58 @@ class ScreenTest {
             display = each
             save("event-$each")
         }
+    }
+
+    @Test
+    @Config(fontScale = 1.15f)
+    fun `messages that come and go leave the controls in place`() {
+        val rule = EventRule(1, Weighting.A, 95)
+        val calm = measured(128.0)
+        fun event(vararg parts: Pair<Int, Double>) =
+            RollingLeq().apply { for ((seconds, db) in parts) repeat(seconds) { add(db, db) } }.status(rule)
+        var state by mutableStateOf(calm.copy(event = event(5 to 80.0)))
+        show {
+            MeasureScreen(
+                state, Weighting.A, Speed.FAST, LevelDisplay.ARC, AlertSettings(), {}, {}, {}, {}, {}, {},
+                peakHold = PeakHold.FIXED, event = EventSettings(true, rule),
+            )
+        }
+        val camera = compose.onNodeWithText("Foto o video con il livello")
+        val place = camera.fetchSemanticsNode().positionInRoot
+        save("steady-calm")
+        compose.onNodeWithText("Ferma e salva").assertIsDisplayed()
+        val alert = AlertStatus(AlertRule(85, 5), active = true, events = 1, secondsAbove = 9)
+        for (each in listOf(
+            calm.copy(event = event(40 to 90.0, 10 to 99.0), alert = alert),
+            calm.copy(event = event(80 to 104.0), snapshot = calm.snapshot!!.copy(clipping = true)),
+            calm.copy(event = event(60 to 97.0, 10 to 60.0)),
+            calm.copy(event = event(80 to 60.0), snapshot = calm.snapshot!!.copy(muted = true)),
+        )) {
+            state = each
+            compose.waitForIdle()
+            assertEquals(place, camera.fetchSemanticsNode().positionInRoot)
+        }
+        state = calm.copy(event = event(40 to 90.0, 10 to 99.0), alert = alert)
+        save("steady-alert")
+        compose.onNodeWithText("Ferma e salva").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "+w800dp-h340dp-land")
+    fun `the button scrolls with the page on a phone on its side`() {
+        show { MeasureScreen(measured(128.0), Weighting.A, Speed.FAST, LevelDisplay.ARC, AlertSettings(), {}, {}, {}, {}, {}, {}) }
+        compose.onNodeWithText("Ferma e salva").performScrollTo().assertIsDisplayed()
+        save("measure-land")
+    }
+
+    @Test
+    fun `labels of near marks are joined`() {
+        fun labels(vararg at: Float) = markLabels(at.toList(), 100f, 2f, { "F${it + 1}" }) { it.length * 5f }
+        assertEquals(listOf("F1" to 5f, "F2" to 45f), labels(10f, 50f))
+        assertEquals(listOf("F1" to 5f, "F2–F4" to 41.5f, "F5" to 90f), labels(10f, 50f, 54f, 58f, 100f))
+        // A joined label is wider and may reach the one before.
+        assertEquals(listOf("F1–F3" to 21.5f), labels(25f, 41f, 43f))
+        assertEquals(emptyList<Any>(), labels())
     }
 
     @Test
@@ -446,10 +503,12 @@ class ScreenTest {
         }
         save("history-photos")
         val report = ReportPdf(compose.activity, session.summary, "", DayScheme.ITALY, session.photos)
+        val near = session.photos + listOf(66, 67, 69).map { session.photos[1].copy(second = it) }
         fun page(draw: (Canvas) -> Unit) = Bitmap.createBitmap(ReportPdf.WIDTH * 2, ReportPdf.HEIGHT * 2, Bitmap.Config.ARGB_8888)
             .also { draw(Canvas(it).apply { scale(2f, 2f) }) }
         write(page { report.draw(it) }, "report-photo-marks")
         write(page { assertEquals(2, report.drawPhotos(it, 0)) }, "report-photos")
+        write(page { ReportPdf(compose.activity, session.summary, "", DayScheme.ITALY, near).draw(it) }, "report-photos-near")
 
         app.sessions.removePhoto(session, session.photos[0])
         val rest = app.sessions.list().single()
