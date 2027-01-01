@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -745,6 +746,20 @@ class ScreenTest {
         compose.onNodeWithTag("sketch").assertHeightIsAtLeast(180.dp)
         compose.onNodeWithText("Misura").performClick()
         compose.onNodeWithTag("plan").assertHeightIsAtLeast(180.dp)
+    }
+
+    @Test
+    fun `the keyboard does not change the layout of the sketch`() {
+        var height by mutableStateOf(800.dp)
+        show {
+            Box(Modifier.height(height)) {
+                PlanContent(Plan("x", "Sala", room = DrawnRoom(RoomSketch())), Bitmap.createBitmap(9, 9, Bitmap.Config.ARGB_8888), MeterState(), {}, {}, {}, {})
+            }
+        }
+        val width = compose.onNodeWithTag("sketch").fetchSemanticsNode().size.width
+        height = 430.dp
+        compose.waitForIdle()
+        assertEquals(width, compose.onNodeWithTag("sketch").fetchSemanticsNode().size.width)
     }
 
     @Test

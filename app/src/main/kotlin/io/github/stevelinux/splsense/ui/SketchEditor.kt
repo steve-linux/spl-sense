@@ -1,11 +1,12 @@
 package io.github.stevelinux.splsense.ui
 
+import android.content.res.Configuration
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
@@ -48,6 +49,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -131,8 +133,10 @@ fun SketchEditor(sketch: RoomSketch, furnishing: Boolean, modifier: Modifier = M
 internal fun Workbench(
     modifier: Modifier, toolsHeight: Modifier, drawing: @Composable (Modifier) -> Unit, tools: @Composable ColumnScope.() -> Unit,
 ) {
-    BoxWithConstraints(modifier) {
-        if (maxWidth > maxHeight && maxHeight < 420.dp) Row {
+    // Not from the room left here: the keyboard takes some, and a change of layout would close what is being typed.
+    val screen = LocalConfiguration.current
+    Box(modifier) {
+        if (screen.orientation == Configuration.ORIENTATION_LANDSCAPE && screen.screenHeightDp < 480) Row {
             drawing(Modifier.weight(1f).fillMaxHeight())
             Column(
                 Modifier.width(320.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(16.dp),
