@@ -240,3 +240,137 @@ class PlacesTest {
         assertEquals(photos, SessionCsv.summarize(lines)!!.photos)
     }
 }
+
+class EventLevelsTest {
+    private fun rolling(vararg parts: Pair<Int, Double>) = RollingLeq().apply {
+        for ((seconds, level) in parts) repeat(seconds) { add(level, level + 10) }
+    }
+
+    @Test
+    fun `the average forgets what is older than the window`() {
+        val levels = rolling(3000 to 100.0, 900 to 80.0)
+        assertEquals(80.0, levels.status(EventRule(15))!!.leq, 1e-6)
+        assertEquals(90.0, levels.status(EventRule(15, Weighting.C))!!.leq, 1e-6)
+        // 900 s at 80 dB and 2700 s at 100 dB.
+        assertEquals(10 * log10(0.25 * 1e8 + 0.75 * 1e10), levels.status(EventRule(60))!!.leq, 1e-6)
+        assertNull(RollingLeq().status(EventRule()))
+        assertEquals(100, rolling(100 to 80.0).status(EventRule(15))!!.filledSeconds)
+    }
+
+    @Test
+    fun `margin and forecast are measured where the audience is`() {
+        // 5 quiet minutes, then 1 minute at 100 dB in a full window of 5.
+        val rule = EventRule(5, Weighting.A, 97, audienceA = 0.0)
+        val status = rolling(300 to 60.0, 60 to 100.0).status(rule)!!
+        assertEquals(93.0, status.leq, 0.05)
+        assertEquals(4.0, status.marginDb, 1e-9)
+        assertFalse(status.over)
+        // The limit of 97 dB is half the energy of 100 dB: half of the window, 150 s, 90 of them to come.
+        assertEquals(90.0, status.crossingSeconds!!.toDouble(), 3.0)
+
+        val nearer = rolling(300 to 60.0, 60 to 100.0).status(rule.copy(audienceA = 5.0))!!
+        assertEquals(98.0, nearer.leq, 0.05)
+        assertTrue(nearer.over)
+        // At 105 dB the average never comes back under the limit.
+        assertNull(nearer.crossingSeconds)
+        assertNull(rolling(400 to 90.0).status(rule)!!.crossingSeconds)
+    }
+
+    @Test
+    fun `tells when a lower level brings the average back`() {
+        val status = rolling(240 to 100.0, 60 to 80.0).status(EventRule(5, Weighting.A, 97))!!
+        assertTrue(status.over)
+        assertEquals(90.0, status.crossingSeconds!!.toDouble(), 3.0)
+    }
+
+    @Test
+    fun `colours follow the limit where the phone is`() {
+        val scale = LevelScale.of(EventRule(limitDb = 100, audienceA = 4.0))
+        assertEquals(LevelStep.HIGH, scale.step(96.0))
+        assertEquals(LevelStep.MEDIUM, scale.step(95.9))
+        assertEquals(LevelStep.LOW, scale.step(92.9))
+        assertEquals(LevelStep.of(85.0), LevelScale.HEARING.step(85.0))
+    }
+}
+
+class RoomSketchTest {
+    private val room = RoomSketch()
+
+    @Test
+    fun `corners keep the walls square unless they are free`() {
+        val wider = room.moveCorner(1, Spot(12.0, -1.0))!!
+        assertEquals(listOf(Spot(0.0, -1.0), Spot(12.0, -1.0), Spot(12.0, 7.0), Spot(0.0, 7.0)), wider.corners)
+        val leaning = room.copy(freeCorners = true).moveCorner(1, Spot(12.0, -1.0))!!
+        assertEquals(Spot(0.0, 0.0), leaning.corners[0])
+        assertNull("walls would cross", room.copy(freeCorners = true).moveCorner(0, Spot(12.0, 3.5)))
+        assertNull("too narrow", room.moveCorner(1, Spot(0.5, 0.0)))
+        for (shape in RoomShape.entries) assertTrue(RoomSketch(shape.corners).isValid())
+        assertEquals(13.0, RoomSketch(RoomShape.T.corners).moveCorner(1, Spot(13.0, 0.0))!!.length(0), 1e-9)
+    }
+
+    @Test
+    fun `walls take a typed length and can be split`() {
+        val longer = room.resizeWall(0, 13.4)!!
+        assertEquals(13.4, longer.length(0), 1e-9)
+        assertEquals(13.4, longer.length(2), 1e-9)
+        assertEquals(7.0, longer.length(1), 1e-9)
+        val split = room.splitWall(1)!!
+        assertEquals(Spot(10.0, 3.5), split.corners[2])
+        assertTrue(split.freeCorners)
+        assertNull(room.resizeWall(1, 1.5)!!.splitWall(1))
+    }
+
+    @Test
+    fun `objects stay in the room and doors on the walls`() {
+        for (shape in RoomShape.entries) for (item in RoomItem.entries) {
+            var full = RoomSketch(shape.corners)
+            repeat(4) { full = full.add(item) }
+            assertEquals(4, full.objects.size)
+            full.objects.forEach {
+                if (!item.onWall) assertTrue("$shape $it", full.contains(it.at))
+                else assertTrue("$shape $it", it.at.x == 0.0 || it.at.y == 0.0 || full.corners.any { c -> c.x == it.at.x || c.y == it.at.y })
+            }
+        }
+        val stage = room.add(RoomItem.STAGE)
+        assertEquals(stage, stage.moveObject(0, Spot(-3.0, 2.0)))
+        assertEquals(Spot(3.0, 4.0), stage.moveObject(0, Spot(3.0, 4.0)).objects[0].at)
+        // On the right wall a door faces left, on the lower one it faces up.
+        val door = room.add(RoomItem.DOOR)
+        assertEquals(RoomObject(RoomItem.DOOR, Spot(10.0, 2.0), degrees = 90.0), door.moveObject(0, Spot(9.0, 2.0)).objects[0])
+        assertEquals(Spot(0.5, 7.0), door.moveObject(0, Spot(0.2, 7.5)).objects[0].at)
+        assertEquals(180.0, door.moveObject(0, Spot(5.0, 7.5)).objects[0].degrees, 1e-9)
+        // The same room drawn the other way round.
+        val mirrored = RoomSketch(room.corners.reversed()).add(RoomItem.DOOR).moveObject(0, Spot(9.0, 2.0)).objects[0]
+        assertEquals(0.0, (mirrored.degrees - 90) % 360, 1e-9)
+    }
+
+    @Test
+    fun `objects follow when the walls come closer`() {
+        val small = room.add(RoomItem.SPEAKER).add(RoomItem.SPEAKER).add(RoomItem.DOOR).moveObject(2, Spot(10.0, 5.0))
+            .copy(corners = listOf(Spot(0.0, 0.0), Spot(4.0, 0.0), Spot(4.0, 3.0), Spot(0.0, 3.0))).settled()
+        assertEquals(3, small.objects.size)
+        assertTrue(small.objects.take(2).all { small.contains(it.at) })
+        assertEquals(Spot(4.0, 2.5), small.objects[2].at)
+    }
+
+    @Test
+    fun `objects turn, grow and multiply`() {
+        val stage = room.add(RoomItem.STAGE)
+        assertEquals(45.0, stage.turnObject(0).objects[0].degrees, 0.0)
+        val larger = stage.resizeObject(0, 2.0).objects[0]
+        assertEquals(6.0, larger.width, 1e-9)
+        assertEquals(3.0, larger.depth, 1e-9)
+        val two = stage.copyObject(0)
+        assertEquals(1.5, two.objects[1].at.x - two.objects[0].at.x, 1e-9)
+        assertEquals(stage, two.removeObject(1))
+    }
+
+    @Test
+    fun `a frame turns fractions into metres and back`() {
+        val frame = RoomFrame.around(room.corners)
+        val (x, y) = frame.fractions(Spot(5.0, 3.5))
+        assertEquals(0.5, x, 1e-9)
+        assertEquals(0.5, y, 1e-9)
+        assertEquals(10.0, frame.spot(frame.fractions(Spot(10.0, 1.0)).first, 0.0).x, 1e-9)
+    }
+}

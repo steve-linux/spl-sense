@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import io.github.stevelinux.splsense.Plan
 import io.github.stevelinux.splsense.PlanStore
 import io.github.stevelinux.splsense.R
+import io.github.stevelinux.splsense.core.RoomSketch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -97,9 +98,16 @@ fun PlanTool(store: PlanStore, onOpen: (String) -> Unit) {
                 )
             },
             confirmButton = {
+                TextButton({
+                    name = null
+                    val plan = store.create(typed.trim().ifEmpty { context.getString(R.string.plan_title) }, RoomSketch())
+                    if (plan != null) onOpen(plan.id)
+                    else Toast.makeText(context, R.string.camera_save_error, Toast.LENGTH_LONG).show()
+                }) { Text(stringResource(R.string.plan_draw)) }
+            },
+            dismissButton = {
                 TextButton({ picker.launch(arrayOf("image/*")) }) { Text(stringResource(R.string.plan_choose)) }
             },
-            dismissButton = { TextButton({ name = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
     deleting?.let { plan ->

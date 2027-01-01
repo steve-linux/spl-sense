@@ -6,6 +6,11 @@ import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
+import io.github.stevelinux.splsense.core.RoomFrame
+import io.github.stevelinux.splsense.core.RoomItem
+import io.github.stevelinux.splsense.core.RoomObject
+import io.github.stevelinux.splsense.core.RoomSketch
+import io.github.stevelinux.splsense.core.Spot
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -25,9 +30,32 @@ data class PlanPoint(
     val note: String = "",
 )
 
-data class Plan(val id: String, val name: String, val points: List<PlanPoint> = emptyList())
+/** A room drawn in the app, and the part of it that the picture of the plan shows. */
+data class DrawnRoom(val sketch: RoomSketch, val frame: RoomFrame = RoomFrame.around(sketch.corners))
 
-/** Floor plans as a picture and a JSON file each, in private storage. */
+data class Plan(
+    val id: String,
+    val name: String,
+    val points: List<PlanPoint> = emptyList(),
+    /** Null if the plan is an image chosen by the user. */
+    val room: DrawnRoom? = null,
+) {
+    /** Changes the drawing; what has been measured stays where it was in the room. */
+    fun redrawn(sketch: RoomSketch): Plan {
+        val before = room ?: return this
+        val spots = points.map { before.frame.spot(it.x.toDouble(), it.y.toDouble()) }
+        val frame = RoomFrame.around(sketch.corners + spots)
+        return copy(
+            points = points.zip(spots) { point, spot ->
+                val (x, y) = frame.fractions(spot)
+                point.copy(x = x.toFloat(), y = y.toFloat())
+            },
+            room = DrawnRoom(sketch, frame),
+        )
+    }
+}
+
+/** Floor plans as a JSON file each, with a picture if they were not drawn in the app, in private storage. */
 class PlanStore(private val context: Context) {
     private val directory get() = File(context.filesDir, "plans").apply { mkdirs() }
     private fun pictureFile(id: String) = File(directory, "$id.jpg")
@@ -69,6 +97,17 @@ class PlanStore(private val context: Context) {
         }
     }
 
+    /** A new room to draw. */
+    fun create(name: String, sketch: RoomSketch): Plan? {
+        val plan = Plan(UUID.randomUUID().toString(), name, room = DrawnRoom(sketch))
+        return try {
+            save(plan)
+            plan
+        } catch (_: IOException) {
+            null
+        }
+    }
+
     @Throws(IOException::class)
     fun save(plan: Plan) {
         val points = JSONArray()
@@ -82,7 +121,7 @@ class PlanStore(private val context: Context) {
         // Written aside first, so a crash cannot leave half a file.
         val file = dataFile(plan.id)
         val draft = File(directory, "${plan.id}.tmp")
-        draft.writeText(JSONObject().put("name", plan.name).put("points", points).toString())
+        draft.writeText(JSONObject().put("name", plan.name).put("points", points).put("room", plan.room?.let(::write)).toString())
         if (!draft.renameTo(file)) throw IOException("Cannot replace ${file.name}")
     }
 
@@ -92,6 +131,40 @@ class PlanStore(private val context: Context) {
     }
 
     fun picture(plan: Plan): Bitmap? = BitmapFactory.decodeFile(pictureFile(plan.id).path)
+
+    private fun write(room: DrawnRoom): JSONObject {
+        fun pair(a: Double, b: Double) = JSONArray().put(a).put(b)
+        val sketch = room.sketch
+        val corners = JSONArray()
+        sketch.corners.forEach { corners.put(pair(it.x, it.y)) }
+        val objects = JSONArray()
+        sketch.objects.forEach {
+            objects.put(
+                JSONObject().put("item", it.item.name).put("at", pair(it.at.x, it.at.y)).put("size", pair(it.width, it.depth))
+                    .put("degrees", it.degrees).put("text", it.text),
+            )
+        }
+        return JSONObject().put("corners", corners).put("objects", objects).put("free", sketch.freeCorners)
+            .put("frame", pair(room.frame.x, room.frame.y).put(room.frame.width).put(room.frame.height))
+    }
+
+    private fun readRoom(json: JSONObject): DrawnRoom {
+        fun spot(pair: JSONArray) = Spot(pair.getDouble(0), pair.getDouble(1))
+        val corners = json.getJSONArray("corners")
+        val objects = json.getJSONArray("objects")
+        val frame = json.getJSONArray("frame")
+        val sketch = RoomSketch(
+            List(corners.length()) { spot(corners.getJSONArray(it)) },
+            // A newer version may know objects that this one does not.
+            List(objects.length()) { objects.getJSONObject(it) }.mapNotNull { thing ->
+                val item = RoomItem.entries.find { it.name == thing.getString("item") } ?: return@mapNotNull null
+                val size = spot(thing.getJSONArray("size"))
+                RoomObject(item, spot(thing.getJSONArray("at")), size.x, size.y, thing.getDouble("degrees"), thing.optString("text"))
+            },
+            json.optBoolean("free"),
+        )
+        return DrawnRoom(sketch, RoomFrame(frame.getDouble(0), frame.getDouble(1), frame.getDouble(2), frame.getDouble(3)))
+    }
 
     private fun read(id: String, json: JSONObject): Plan {
         val points = json.getJSONArray("points")
@@ -105,6 +178,7 @@ class PlanStore(private val context: Context) {
                     p.getInt("seconds"), p.getLong("at"), p.optString("note"),
                 )
             },
+            json.optJSONObject("room")?.let(::readRoom),
         )
     }
 
