@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -59,7 +60,10 @@ import io.github.stevelinux.splsense.PlanPoint
 import io.github.stevelinux.splsense.PlanStore
 import io.github.stevelinux.splsense.R
 import io.github.stevelinux.splsense.SessionStore
+import io.github.stevelinux.splsense.SketchPainter
 import io.github.stevelinux.splsense.core.LevelStep
+import io.github.stevelinux.splsense.core.RoomItem
+import io.github.stevelinux.splsense.core.RoomSketch
 import io.github.stevelinux.splsense.core.Snapshot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -71,6 +75,11 @@ import kotlin.math.log10
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
+private enum class PlanStep(val label: Int) {
+    ROOM(R.string.sketch_room), OBJECTS(R.string.sketch_objects), MEASURE(R.string.tab_measure)
+}
+
+private const val MAX_UNDO = 50
 private val SPOT_SECONDS = listOf(5, 10, 30)
 
 /** Loads one plan and stores every change at once. */
@@ -82,26 +91,29 @@ fun PlanScreen(id: String, plans: PlanStore, sessions: SessionStore, state: Mete
     var picture by remember { mutableStateOf<Bitmap?>(null) }
     BackHandler(onBack = onClose)
     LaunchedEffect(id) {
-        val loaded = withContext(Dispatchers.IO) { plans.list().find { it.id == id }?.let { it to plans.picture(it) } }
-        if (loaded?.second == null) onClose()
+        val loaded = withContext(Dispatchers.IO) { plans.list().find { it.id == id }?.let { it to if (it.room == null) plans.picture(it) else null } }
+        if (loaded == null || loaded.first.room == null && loaded.second == null) onClose()
         else {
             picture = loaded.second
             plan = loaded.first
         }
     }
     val shown = plan ?: return
-    val image = picture ?: return
+    val names = RoomItem.entries.associateWith { stringResource(it.label) }
+    val image = shown.room?.let { room -> remember(room) { SketchPainter.picture(room.sketch, room.frame, names::getValue) } }
+        ?: picture ?: return
+    fun change(changed: Plan) {
+        plan = changed
+        try {
+            plans.save(changed)
+        } catch (_: IOException) {
+            Toast.makeText(context, R.string.camera_save_error, Toast.LENGTH_LONG).show()
+        }
+    }
     PlanContent(
         shown, image, state, onToggle, onClose,
-        onChange = { points ->
-            val changed = shown.copy(points = points)
-            plan = changed
-            try {
-                plans.save(changed)
-            } catch (_: IOException) {
-                Toast.makeText(context, R.string.camera_save_error, Toast.LENGTH_LONG).show()
-            }
-        },
+        onChange = { change(shown.copy(points = it)) },
+        onSketch = { change(shown.redrawn(it)) },
         onShare = { evenness ->
             scope.launch {
                 val intent = withContext(Dispatchers.IO) {
@@ -130,9 +142,13 @@ fun PlanContent(
     onClose: () -> Unit,
     onChange: (List<PlanPoint>) -> Unit,
     onShare: (evenness: Boolean) -> Unit,
+    onSketch: (RoomSketch) -> Unit = {},
 ) {
     val context = LocalContext.current
     var evenness by rememberSaveable { mutableStateOf(false) }
+    // A new room is drawn first; later the plan opens ready to measure.
+    var step by rememberSaveable { mutableStateOf(if (plan.room == null || plan.points.isNotEmpty()) PlanStep.MEASURE else PlanStep.ROOM) }
+    val undo = remember { mutableStateListOf<RoomSketch>() }
     var seconds by rememberSaveable { mutableStateOf(10) }
     var spot by remember { mutableStateOf<Offset?>(null) }
     var startedAt by remember { mutableStateOf<Double?>(null) }
@@ -163,8 +179,29 @@ fun PlanContent(
                     plan.name, Modifier.weight(1f).padding(start = 8.dp),
                     style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-                TextButton({ onShare(evenness) }, enabled = plan.points.isNotEmpty()) { Text(stringResource(R.string.camera_share)) }
+                if (step == PlanStep.MEASURE) {
+                    // A drawn room can be worth sending before anything is measured.
+                    TextButton({ onShare(evenness) }, enabled = plan.points.isNotEmpty() || plan.room != null) {
+                        Text(stringResource(R.string.camera_share))
+                    }
+                } else TextButton({ onSketch(undo.removeAt(undo.lastIndex)) }, enabled = undo.isNotEmpty()) {
+                    Text(stringResource(R.string.sketch_undo))
+                }
                 TextButton(onClose) { Text(stringResource(R.string.camera_close)) }
+            }
+            if (plan.room != null) {
+                Choice(
+                    PlanStep.entries, step, { stringResource(it.label) },
+                    { step = it; startedAt = null; spot = null }, Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                )
+                if (step != PlanStep.MEASURE) {
+                    SketchEditor(plan.room.sketch, step == PlanStep.OBJECTS, Modifier.weight(1f)) {
+                        undo += plan.room.sketch
+                        if (undo.size > MAX_UNDO) undo.removeAt(0)
+                        onSketch(it)
+                    }
+                    return@Column
+                }
             }
             PlanView(
                 plan.points, picture, evenness, spot,

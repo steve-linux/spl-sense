@@ -15,9 +15,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
@@ -26,6 +29,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -44,12 +48,15 @@ import io.github.stevelinux.splsense.core.Place
 import io.github.stevelinux.splsense.core.ReverbCapture
 import io.github.stevelinux.splsense.core.ReverbResult
 import io.github.stevelinux.splsense.core.RollingLeq
+import io.github.stevelinux.splsense.core.RoomItem
+import io.github.stevelinux.splsense.core.RoomSketch
 import io.github.stevelinux.splsense.core.SecondRecord
 import io.github.stevelinux.splsense.core.SessionInfo
 import io.github.stevelinux.splsense.core.Snapshot
 import io.github.stevelinux.splsense.core.SpectrumAnalyzer
 import io.github.stevelinux.splsense.core.SpectrumFrame
 import io.github.stevelinux.splsense.core.Speed
+import io.github.stevelinux.splsense.core.Spot
 import io.github.stevelinux.splsense.core.Weighting
 import io.github.stevelinux.splsense.ui.AutoCalibration
 import io.github.stevelinux.splsense.ui.AutoCalibrationContent
@@ -63,6 +70,7 @@ import io.github.stevelinux.splsense.ui.LevelDisplay
 import io.github.stevelinux.splsense.ui.LocationPanel
 import io.github.stevelinux.splsense.ui.MeasureScreen
 import io.github.stevelinux.splsense.ui.MonitorTool
+import io.github.stevelinux.splsense.ui.ObjectLibrary
 import io.github.stevelinux.splsense.ui.OverlayOptionsPanel
 import io.github.stevelinux.splsense.ui.PeakHold
 import io.github.stevelinux.splsense.ui.PlanContent
@@ -70,6 +78,7 @@ import io.github.stevelinux.splsense.ui.ReverbContent
 import io.github.stevelinux.splsense.ui.SpectrumScreen
 import io.github.stevelinux.splsense.ui.SplSenseScreen
 import io.github.stevelinux.splsense.ui.SplSenseTheme
+import io.github.stevelinux.splsense.ui.label
 import io.github.stevelinux.splsense.ui.loadPicture
 import io.github.stevelinux.splsense.ui.markLabels
 import io.github.stevelinux.splsense.ui.overlayText
@@ -638,6 +647,93 @@ class ScreenTest {
         val written = ReportPdf(compose.activity, summary, "", DayScheme.ITALY).draw(Canvas(page).apply { scale(2f, 2f) })
         write(page, "report-long")
         assertTrue("$written notes on the first page", written in 0..29)
+    }
+
+    @Test
+    fun roomSketch() {
+        var plan by mutableStateOf(app.plans.create("Sala prove", RoomSketch())!!)
+        var state by mutableStateOf(measured(112.0))
+        show {
+            val names = RoomItem.entries.associateWith { stringResource(it.label) }
+            val picture = remember(plan.room) { plan.room!!.run { SketchPainter.picture(sketch, frame, names::getValue) } }
+            PlanContent(plan, picture, state, {}, {}, { plan = plan.copy(points = it) }, {}) { plan = plan.redrawn(it) }
+        }
+        fun sketch() = plan.room!!.sketch
+        compose.onNodeWithText("A L").performClick()
+        // Drag the right corner inwards, then type the length of the first wall.
+        compose.onNodeWithTag("sketch").performTouchInput {
+            val scale = minOf((width - 108 * density) / 10, (height - 92 * density) / 8)
+            fun at(x: Float, y: Float) = Offset(width / 2 + (x - 5) * scale, height / 2 + (y - 4) * scale)
+            down(at(10f, 0f)); moveTo(at(9.4f, 0f)); moveTo(at(9f, 0.1f)); up()
+        }
+        assertEquals(9.0, sketch().length(0), 1e-9)
+        compose.onNodeWithTag("sketch").performTouchInput {
+            val scale = minOf((width - 108 * density) / 9, (height - 92 * density) / 8)
+            click(Offset(width / 2f, height / 2 - 4 * scale))
+        }
+        save("sketch-room")
+        compose.onNodeWithText("Parete 9,0 m").assertIsDisplayed()
+        compose.onNodeWithText("+0,5").performClick()
+        assertEquals(9.5, sketch().length(0), 1e-9)
+        compose.onNodeWithText("Annulla").performClick()
+        assertEquals(9.0, sketch().length(0), 1e-9)
+
+        compose.onNodeWithText("Oggetti").performClick()
+        save("sketch-shelf")
+        for (name in listOf("Palco", "Cassa", "Cassa", "Sub", "Mixer", "Pubblico")) {
+            compose.onNodeWithText(name).performClick()
+            compose.onNodeWithText("Fatto").performClick()
+        }
+        for (name in listOf("Vetrata", "Porta", "Etichetta")) {
+            compose.onNodeWithText("Tutti").performClick()
+            compose.onNodeWithText(name).performScrollTo().performClick()
+            if (name != "Etichetta") compose.onNodeWithText("Fatto").performClick()
+        }
+        compose.onNodeWithText("Testo").performTextReplacement("Bar")
+        assertEquals("Bar", sketch().objects.last().text)
+        compose.onNodeWithText("Fatto").performClick()
+        fun tap(spot: Spot) = compose.onNodeWithTag("sketch").performTouchInput {
+            val scale = minOf((width - 108 * density) / 9, (height - 92 * density) / 8)
+            click(Offset((width / 2 + (spot.x - 4.5) * scale).toFloat(), (height / 2 + (spot.y - 4) * scale).toFloat()))
+        }
+        tap(sketch().objects[2].at)
+        compose.onNodeWithText("Gira").performClick()
+        assertEquals(45.0, sketch().objects[2].degrees, 0.0)
+        save("sketch-objects")
+
+        // Points measured in a room stay where they were when it changes.
+        compose.onNodeWithText("Misura").performClick()
+        compose.onNodeWithTag("plan").performTouchInput { click(center) }
+        compose.onNodeWithText("Misura qui").performClick()
+        val last = state.trace.last()
+        val later = List(100) { last.copy(seconds = last.seconds + (it + 1) / 10.0) }
+        state = state.copy(snapshot = later.last(), trace = state.trace + later)
+        compose.waitUntil(5000) { plan.points.isNotEmpty() }
+        val spot = plan.room!!.frame.run { spot(plan.points[0].x.toDouble(), plan.points[0].y.toDouble()) }
+        plan = plan.copy(points = plan.points + PlanPoint(0.3f, 0.75f, 84.2, 90.0, 88.0, 10, 1_798_270_000_000))
+        save("sketch-measure")
+        plan = plan.redrawn(sketch().moveCorner(0, Spot(-3.0, -2.0))!!)
+        val after = plan.room!!.frame.run { spot(plan.points[0].x.toDouble(), plan.points[0].y.toDouble()) }
+        assertEquals(0.0, spot.to(after), 1e-4)
+        app.plans.save(plan)
+        assertEquals(plan, app.plans.list().single())
+        app.plans.delete(plan)
+    }
+
+    @Test
+    @Config(qualifiers = "+w360dp-h640dp", fontScale = 1.3f)
+    fun objectLibrary() {
+        show { ObjectLibrary({}, {}) }
+        save("sketch-library")
+    }
+
+    @Test
+    @Config(qualifiers = "+w360dp-h640dp", fontScale = 1.3f)
+    fun roomSketchSmall() {
+        show { PlanContent(Plan("x", "Sala", room = DrawnRoom(RoomSketch().add(RoomItem.STAGE))), Bitmap.createBitmap(9, 9, Bitmap.Config.ARGB_8888), MeterState(), {}, {}, {}, {}) }
+        save("sketch-small")
+        compose.onNodeWithText("Oggetti").performClick()
+        save("sketch-small-objects")
     }
 
     @Test

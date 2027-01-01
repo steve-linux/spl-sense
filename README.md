@@ -30,7 +30,8 @@ Il PDF si rigenera dopo ogni modifica del manuale con `python3 docs/manuale/pdf.
 - Dose NIOSH e OSHA, LEX,8h
 - Tempo di riverbero (RT60) per ottave da 125 Hz a 8 kHz, con media di più misure e curva di decadimento
 - Generatore di rumore rosa e bianco, toni e sweep, sul canale sinistro, destro o entrambi
-- Piantina: livelli misurati nei punti toccati su un'immagine, con uniformità ed esportazione
+- Piantina: stanza disegnata nell'app, con misure in metri e oggetti pronti (casse, sub, mixer, palco, pubblico…), oppure
+  un'immagine; livelli misurati nei punti toccati, con uniformità ed esportazione
 - Monitoraggio lungo con arresto automatico e livelli Lday, Levening, Lnight e Lden
 - Note durante la misura, riportate su grafico, PDF e CSV
 - Confronto tra due sessioni salvate

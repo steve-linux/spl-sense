@@ -57,6 +57,10 @@ su App Store 5,99 $ al mese o 49,99 $ all'anno (ottobre 2026).
 - Leq mobile da 1 a 60 minuti con limite, margine, previsione e differenza tra regia e pubblico, come nei
   sistemi per eventi
 
+## Aggiunte nella versione 0.7
+
+- Schizzo della stanza disegnato nell'app, con misure in metri e libreria di 15 oggetti, su cui segnare i livelli
+
 ## Non ancora incluse
 
 - Ponderazioni B e ITU-R 468
