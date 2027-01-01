@@ -12,7 +12,7 @@ android {
         applicationId = "io.github.stevelinux.splsense"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
+        versionCode = 11
         versionName = "0.7.0"
     }
 

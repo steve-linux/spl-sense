@@ -360,6 +360,8 @@ class RoomSketchTest {
         val larger = stage.resizeObject(0, 2.0).objects[0]
         assertEquals(6.0, larger.width, 1e-9)
         assertEquals(3.0, larger.depth, 1e-9)
+        assertEquals(3.5, stage.resizeObject(0, -0.5).objects[0].width, 1e-9)
+        assertEquals(1.0, stage.resizeObject(0, -9.0).objects[0].width, 1e-9)
         val two = stage.copyObject(0)
         assertEquals(1.5, two.objects[1].at.x - two.objects[0].at.x, 1e-9)
         assertEquals(stage, two.removeObject(1))

@@ -14,6 +14,7 @@ import io.github.stevelinux.splsense.core.RoomObject
 import io.github.stevelinux.splsense.core.RoomSketch
 import io.github.stevelinux.splsense.core.Spot
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
@@ -24,13 +25,36 @@ data class SketchView(val scale: Float, val x: Float, val y: Float) {
     fun px(spot: Spot) = (x + spot.x * scale).toFloat() to (y + spot.y * scale).toFloat()
     fun spot(px: Float, py: Float) = Spot(((px - x) / scale).toDouble(), ((py - y) / scale).toDouble())
 
-    /** A position beside the middle of a wall, on the outer side. */
-    fun beside(sketch: RoomSketch, wall: Int, distance: Float): Pair<Float, Float> {
+    /** A position beside a wall, on the outer side; [along] runs from 0 to 1, 0.5 being the middle. */
+    fun beside(sketch: RoomSketch, wall: Int, distance: Float, along: Double = 0.5): Pair<Float, Float> {
         val (a, b) = sketch.wall(wall)
-        val (x, y) = px(Spot((a.x + b.x) / 2, (a.y + b.y) / 2))
+        val (x, y) = px(Spot(a.x + (b.x - a.x) * along, a.y + (b.y - a.y) * along))
         val k = distance / a.to(b) * sketch.turning
         return (x + (b.y - a.y) * k).toFloat() to (y - (b.x - a.x) * k).toFloat()
     }
+}
+
+/** Middles of the labels of all walls, moved along them where two would overlap. */
+fun SketchView.labels(sketch: RoomSketch, distance: Float, width: Float, height: Float): List<Pair<Float, Float>> {
+    val choices = sketch.corners.indices.map { wall ->
+        listOf(0.5, 0.6, 0.4, 0.7, 0.3, 0.8, 0.2, 0.9, 0.1).map { beside(sketch, wall, distance, it) }
+    }
+    val placed = ArrayList<Pair<Float, Float>>()
+    fun free(at: Pair<Float, Float>, except: Int = -1) =
+        placed.indices.all { it == except || abs(placed[it].first - at.first) >= width || abs(placed[it].second - at.second) >= height }
+    for (wall in choices.indices) {
+        val at = choices[wall].firstOrNull { free(it) } ?: choices[wall].firstOrNull { mine ->
+            // Nowhere along this wall: perhaps the label in the way can move instead.
+            val other = placed.indices.singleOrNull { !free(mine) && free(mine, except = it) } ?: return@firstOrNull false
+            val moved = choices[other].firstOrNull {
+                free(it, except = other) && (abs(it.first - mine.first) >= width || abs(it.second - mine.second) >= height)
+            } ?: return@firstOrNull false
+            placed[other] = moved
+            true
+        }
+        placed += at ?: choices[wall].first()
+    }
+    return placed
 }
 
 /**

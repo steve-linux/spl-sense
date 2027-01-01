@@ -51,6 +51,7 @@ import io.github.stevelinux.splsense.core.ReverbCapture
 import io.github.stevelinux.splsense.core.ReverbResult
 import io.github.stevelinux.splsense.core.RollingLeq
 import io.github.stevelinux.splsense.core.RoomItem
+import io.github.stevelinux.splsense.core.RoomShape
 import io.github.stevelinux.splsense.core.RoomSketch
 import io.github.stevelinux.splsense.core.SecondRecord
 import io.github.stevelinux.splsense.core.SessionInfo
@@ -94,6 +95,7 @@ import org.robolectric.annotation.Config
 import java.io.File
 import java.util.Random
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.sin
 
 /** Shows every screen with realistic data and saves it to build/screenshots. */
@@ -746,6 +748,17 @@ class ScreenTest {
         compose.onNodeWithTag("sketch").assertHeightIsAtLeast(180.dp)
         compose.onNodeWithText("Misura").performClick()
         compose.onNodeWithTag("plan").assertHeightIsAtLeast(180.dp)
+    }
+
+    @Test
+    fun `lengths near an inner corner do not overlap`() {
+        for (shape in RoomShape.entries) for (scale in listOf(20f, 22f, 30f)) {
+            val labels = SketchView(scale, 0f, 0f).labels(RoomSketch(shape.corners), 30f, 54f, 34f)
+            for (i in labels.indices) for (k in 0 until i) {
+                val (x, y) = labels[i]
+                assertTrue("$shape $scale $i $k", abs(labels[k].first - x) >= 50 || abs(labels[k].second - y) >= 30)
+            }
+        }
     }
 
     @Test

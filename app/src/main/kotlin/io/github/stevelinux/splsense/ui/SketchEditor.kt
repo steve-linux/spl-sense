@@ -68,6 +68,7 @@ import androidx.compose.ui.window.DialogProperties
 import io.github.stevelinux.splsense.R
 import io.github.stevelinux.splsense.SketchPainter
 import io.github.stevelinux.splsense.SketchView
+import io.github.stevelinux.splsense.labels
 import io.github.stevelinux.splsense.core.RoomGroup
 import io.github.stevelinux.splsense.core.RoomItem
 import io.github.stevelinux.splsense.core.RoomShape
@@ -378,12 +379,13 @@ private fun SketchCanvas(
         }
         room.corners.indices.minBy { near(view.px(room.corners[it])) }
             .takeIf { near(view.px(room.corners[it])) < 26 * unit }?.let { return Grip.Corner(it) }
+        val labels = view.boxes(room, unit)
+        labels.indices.minBy { near(labels[it]) }.takeIf { near(labels[it]) < 26 * unit }?.let { return Grip.Wall(it) }
         return room.corners.indices.firstOrNull { i ->
             val (a, b) = room.wall(i).let { (a, b) -> view.px(a) to view.px(b) }
             val length = hypot(b.first - a.first, b.second - a.second)
             val t = (((at.x - a.first) * (b.first - a.first) + (at.y - a.second) * (b.second - a.second)) / length / length).coerceIn(0f, 1f)
-            near(view.beside(room, i, LABEL_DISTANCE * unit)) < 26 * unit ||
-                near(a.first + t * (b.first - a.first) to a.second + t * (b.second - a.second)) < 14 * unit
+            near(a.first + t * (b.first - a.first) to a.second + t * (b.second - a.second)) < 14 * unit
         }?.let { Grip.Wall(it) }
     }
 
@@ -433,13 +435,14 @@ private fun SketchCanvas(
         val accent = Color(SketchPainter.CHOSEN)
         fun offset(spot: Spot) = view.px(spot).let { Offset(it.first, it.second) }
         if (selected != null) room.wall(selected).let { (a, b) -> drawLine(accent, offset(a), offset(b), 6.dp.toPx()) }
+        val labels = view.boxes(room, unit)
         room.corners.indices.forEach { i ->
             val chosen = i == selected
             val label = measurer.measure(
                 SketchPainter.length(room.length(i)),
                 TextStyle(fontSize = (14 / fontScale).coerceAtLeast(8f).sp, fontWeight = FontWeight.Medium),
             )
-            val (x, y) = view.beside(room, i, LABEL_DISTANCE * unit)
+            val (x, y) = labels[i]
             val box = Size(50.dp.toPx(), 30.dp.toPx())
             val corner = Offset((x - box.width / 2).coerceIn(0f, size.width - box.width), (y - box.height / 2).coerceIn(0f, size.height - box.height))
             val round = CornerRadius(box.height / 2)
@@ -457,4 +460,5 @@ private fun SketchCanvas(
     }
 }
 
-private const val LABEL_DISTANCE = 30
+/** Lengths are written in boxes of 50 by 30 dp. */
+private fun SketchView.boxes(room: RoomSketch, unit: Float) = labels(room, 30 * unit, 54 * unit, 34 * unit)
