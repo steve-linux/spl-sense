@@ -1,6 +1,6 @@
 # Manuale d'uso di SPL Sense
 
-Versione dell'app: **0.6.1** · Android 8 o successivo
+Versione dell'app: **0.7.0** · Android 8 o successivo
 
 **[Scarica il manuale in PDF](https://github.com/steve-linux/spl-sense/raw/main/docs/SPL-Sense-manuale.pdf)**
 
@@ -26,6 +26,7 @@ Ogni voce porta alla sezione corrispondente, e a fine capitolo trovi il link per
 [Trovare un fischio o un ronzio](#trovare-un-fischio-o-un-ronzio) ·
 [Creare un PDF](#rapporto-pdf) ·
 [Misurare il riverbero](#tempo-di-riverbero) ·
+[Disegnare una sala](#disegnare-la-stanza) ·
 [Misurare per 24 ore](#giorno-e-notte) ·
 [Risolvere un problema](#12-problemi-e-soluzioni) ·
 [Capire il Leq](#che-cosè-il-leq) ·
@@ -90,6 +91,9 @@ Ogni voce porta alla sezione corrispondente, e a fine capitolo trovi il link per
     - [Tempo di riverbero](#tempo-di-riverbero)
     - [Generatore di segnali](#generatore-di-segnali)
     - [Piantina](#piantina)
+    - [Disegnare la stanza](#disegnare-la-stanza)
+    - [Aggiungere casse, palco e oggetti](#aggiungere-casse-palco-e-oggetti)
+    - [Misurare sulla piantina](#misurare-sulla-piantina)
     - [Giorno e notte](#giorno-e-notte)
 11. [Precisione, limiti e privacy](#11-precisione-limiti-e-privacy)
     - [Quanto fidarsi dei valori](#quanto-fidarsi-dei-valori)
@@ -948,16 +952,76 @@ Il suono si ferma se esci dall'app, spegni lo schermo, stacchi il cavo o un'altr
 
 ### Piantina
 
-<img src="manuale/piantina.webp" width="300" alt="Piantina di una sala con sei punti colorati e la differenza in decibel dalla mediana">
+<img src="manuale/schizzo-misura.webp" width="300" alt="Sala disegnata nell'app con palco, casse, sub, mixer e pubblico, e due punti misurati con il loro livello">
 
 Disegna una mappa dei livelli di una sala o di un locale: misuri in vari punti e vedi dove il suono è più forte e dove è
 più debole. Serve, per esempio, per sistemare le casse in modo che tutti sentano allo stesso modo.
 
-1. Premi **Nuova piantina**, scrivi un nome e scegli un'immagine: una pianta, un disegno fatto a mano o una foto.
-2. Avvia la misura e fai partire un suono costante, per esempio rumore rosa da un altro dispositivo.
-3. Tocca la piantina nel punto in cui ti trovi. Con due dita la ingrandisci.
-4. Scegli 5, 10 o 30 secondi e premi **Misura qui**. Resta fermo e in silenzio.
-5. Spostati e ripeti, senza toccare il volume.
+Premi **Nuova piantina**, scrivi un nome e scegli come partire:
+
+- **Disegna la stanza**: la crei nell'app in pochi tocchi, con le misure in metri, le casse e il palco. Comincia da
+  [Disegnare la stanza](#disegnare-la-stanza).
+- **Carica un'immagine**: usi una pianta che hai già, un disegno fatto a mano o una foto. Passa subito a
+  [Misurare sulla piantina](#misurare-sulla-piantina).
+
+Le piantine restano nell'elenco **Piantine salvate**: toccane una per riaprirla.
+
+### Disegnare la stanza
+
+<img src="manuale/schizzo-stanza.webp" width="300" alt="Stanza a L con gli angoli da trascinare, le misure in metri e una parete di 9 metri selezionata">
+
+In alto ci sono tre passi: **Stanza**, **Oggetti** e **Misura**. Puoi passare dall'uno all'altro quando vuoi, e ogni
+modifica si salva da sola.
+
+In **Stanza** dai la forma alla sala:
+
+1. Parti dalla forma più simile: **Rettangolo**, **A L** o **A T**.
+2. Trascina gli angoli con il dito. Si spostano di mezzo metro alla volta.
+3. Per correggere una parete tocca la sua misura, poi premi **−0,5** o **+0,5**. Per scrivere il valore esatto tocca
+   **Parete … m**: va da 1 a 60 metri.
+4. Premi **Fatto**.
+
+Le pareti restano ad angolo retto. Se la tua sala ha pareti oblique, accendi **Angoli liberi**. Se ha un angolo in più,
+tocca una misura e premi **Aggiungi un angolo**: la parete si divide in due e puoi trascinare il punto nuovo.
+
+Le misure non devono essere perfette. Servono a riconoscere i posti e non cambiano i decibel. Puoi correggere la stanza anche
+dopo aver misurato: i punti restano nello stesso posto.
+
+Se sbagli, **Annulla** in alto torna indietro di un passo. Funziona finché non chiudi la piantina.
+
+### Aggiungere casse, palco e oggetti
+
+<img src="manuale/schizzo-oggetti.webp" width="300" alt="Oggetti nella stanza: palco, due casse con la zona gialla davanti, sub, pubblico, mixer, porta, vetrata e l'etichetta Bar">
+
+In **Oggetti** metti nella stanza quello che conta per il suono. Questo passo è facoltativo, ma aiuta a capire la mappa
+anche dopo mesi. I più usati sono subito visibili, gli altri si aprono con **Tutti**:
+
+| Gruppo | Oggetti |
+|---|---|
+| **Impianto** | Cassa, line array, sub, monitor, mixer |
+| **Sala** | Palco, pubblico, tavolo, bancone |
+| **Struttura** | Porta, vetrata, tenda, colonna, balconata |
+| **Altro** | Etichetta, per scrivere un testo tuo |
+
+1. Tocca un oggetto per metterlo nella stanza.
+2. Trascinalo al suo posto. Porte, vetrate e tende restano sempre su una parete.
+3. Con l'oggetto selezionato usa **Gira**, **Copia** o **Togli**. Palco, pubblico e altri oggetti grandi hanno anche
+   **−** e **+** per cambiare misura.
+4. Premi **Fatto**. Per modificarlo ancora, toccalo di nuovo.
+
+La **zona gialla** mostra dove puntano le casse. È solo un'indicazione: l'app non calcola quanto suono arriva nei vari
+punti, quello lo misuri tu.
+
+### Misurare sulla piantina
+
+<img src="manuale/piantina.webp" width="300" alt="Piantina caricata come immagine, con sei punti colorati e la differenza in decibel dalla mediana">
+
+Se hai disegnato la stanza, scegli il passo **Misura**.
+
+1. Avvia la misura e fai partire un suono costante, per esempio rumore rosa da un altro dispositivo.
+2. Tocca la piantina nel punto in cui ti trovi. Con due dita la ingrandisci.
+3. Scegli 5, 10 o 30 secondi e premi **Misura qui**. Resta fermo e in silenzio.
+4. Spostati e ripeti, senza toccare il volume.
 
 Puoi guardare i punti in due modi:
 
@@ -969,7 +1033,7 @@ Puoi guardare i punti in due modi:
 Il valore centrale si chiama *mediana*: metà dei punti è più forte e metà più debole.
 
 Tocca un punto per vedere i dettagli, aggiungere una nota o eliminarlo. **Condividi** crea un'immagine con piantina,
-punti e legenda.
+punti e legenda. Se hai disegnato la stanza puoi condividerla anche prima di misurare.
 
 ### Giorno e notte
 
@@ -1027,13 +1091,14 @@ verificata** con un fonometro reale.
 ### Funzioni ancora da provare
 
 I test automatici passano, ma con segnali e display simulati. Quasi tutte le funzioni sono state provate anche
-su un telefono con Android 14. Al momento della versione 0.6.1 restano da provare su telefoni reali:
+su un telefono con Android 14. Al momento della versione 0.7.0 restano da provare su telefoni reali:
 
 - la lettura di un fonometro vero nella taratura automatica;
 - i microfoni USB;
 - il valore del tempo di riverbero e la posizione all'aperto;
 - le misure lunghe molte ore a schermo spento;
-- la differenza tra regia e pubblico con un vero impianto.
+- la differenza tra regia e pubblico con un vero impianto;
+- il disegno della stanza nella piantina.
 
 Se le provi, [segnala com'è andata](https://github.com/steve-linux/spl-sense/issues), indicando modello del
 telefono e versione di Android.

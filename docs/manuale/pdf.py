@@ -56,7 +56,7 @@ h3 { clear: both; }
 #le-sei-visualizzazioni, #dose-ed-esposizione, #spettro-fft, #scrivendo-il-livello, #taratura-automatica,
 #verificare-il-risultato, #correggere-per-bande, #scattare-una-foto, #rapporto-pdf, #generatore-di-segnali, #piantina,
 #confrontare-due-misure, #differenza-tra-regia-e-pubblico, #tempo-di-riverbero,
-#giorno-e-notte { break-before: page; margin-top: 0; }
+#giorno-e-notte, #aggiungere-casse-palco-e-oggetti { break-before: page; margin-top: 0; }
 /* La frase che introduce una tabella resta con la tabella. */
 p:has(+ .table) { break-after: avoid; }
 .table { display: flow-root; break-inside: avoid; }
