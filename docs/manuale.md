@@ -22,12 +22,13 @@ Ogni voce porta alla sezione corrispondente, e a fine capitolo trovi il link per
 **Cerchi qualcosa di preciso?**
 [Fare la prima misura](#2-la-prima-misura) ·
 [Calibrare](#7-calibrazione) ·
-[Ricevere un avviso](#4-avviso-di-soglia) ·
+[Ricevere un avviso](#impostare-lavviso) ·
 [Trovare un fischio o un ronzio](#trovare-un-fischio-o-un-ronzio) ·
 [Creare un PDF](#rapporto-pdf) ·
 [Misurare il riverbero](#tempo-di-riverbero) ·
 [Misurare per 24 ore](#giorno-e-notte) ·
 [Risolvere un problema](#12-problemi-e-soluzioni) ·
+[Capire il Leq](#che-cosè-il-leq) ·
 [Capire una sigla](#13-glossario)
 
 1. [Installazione e permessi](#1-installazione-e-permessi)
@@ -44,12 +45,13 @@ Ogni voce porta alla sezione corrispondente, e a fine capitolo trovi il link per
    - [Le sei visualizzazioni](#le-sei-visualizzazioni)
    - [Tieni il massimo](#tieni-il-massimo)
    - [I valori della sessione](#i-valori-della-sessione)
+   - [Che cos'è il Leq](#che-cosè-il-leq)
    - [Messaggi di stato](#messaggi-di-stato)
    - [Note durante la misura](#note-durante-la-misura)
    - [Salvare la posizione](#salvare-la-posizione)
    - [Misurare a schermo spento](#misurare-a-schermo-spento)
    - [Dose ed esposizione](#dose-ed-esposizione)
-4. [Avviso di soglia](#4-avviso-di-soglia)
+4. [Avviso di soglia e limite dell'evento](#4-avviso-di-soglia-e-limite-dellevento)
    - [Impostare l'avviso](#impostare-lavviso)
    - [Come conta i superamenti](#come-conta-i-superamenti)
    - [Limite dell'evento](#limite-dellevento)
@@ -84,6 +86,7 @@ Ogni voce porta alla sezione corrispondente, e a fine capitolo trovi il link per
    - [Confrontare due misure](#confrontare-due-misure)
    - [Esportare in CSV](#esportare-in-csv)
 10. [Strumenti](#10-strumenti)
+    - [Quale strumento usare](#quale-strumento-usare)
     - [Tempo di riverbero](#tempo-di-riverbero)
     - [Generatore di segnali](#generatore-di-segnali)
     - [Piantina](#piantina)
@@ -145,7 +148,7 @@ In basso trovi le cinque parti dell'app:
 
 | Scheda | Cosa contiene |
 |---|---|
-| **Misura** | Livello in tempo reale, valori della sessione, note, avviso di soglia, posizione, dose |
+| **Misura** | Livello in tempo reale, valori della sessione, note, avviso di soglia, limite dell'evento, posizione, dose |
 | **Spettro** | Frequenze che compongono il suono |
 | **Strumenti** | Riverbero, generatore di segnali, piantina, livelli di giorno e di notte |
 | **Storico** | Sessioni salvate, confronto, PDF e CSV |
@@ -235,16 +238,35 @@ Si riferiscono a tutto il tempo trascorso da **Avvia**.
 
 | Valore | Significato |
 |---|---|
-| **Leq** | Livello medio in energia. È il numero più utile per descrivere un rumore variabile |
+| **Leq** | Livello medio di tutta la misura. È il numero più utile per un rumore che varia: [come funziona](#che-cosè-il-leq) |
 | **Min** e **Max** | Livello più basso e più alto, con la velocità scelta (Fast o Slow) |
-| **Picco C** | Picco istantaneo più alto, sempre in ponderazione C. È normale che superi il massimo |
-| **L10** | Livello superato per il 10% del tempo: descrive i momenti più rumorosi |
-| **L50** | Livello superato per metà del tempo |
-| **L90** | Livello superato per il 90% del tempo: descrive il rumore di fondo |
+| **Picco C** | Il colpo più forte, anche se dura meno di un millesimo di secondo, sempre in dBC. È normale che superi il massimo |
+| **L10** | Livello superato solo per il 10% del tempo, cioè 6 minuti ogni ora: descrive i momenti più rumorosi |
+| **L50** | Livello superato per metà del tempo: descrive la situazione abituale |
+| **L90** | Livello superato per il 90% del tempo: descrive il rumore di fondo, quello che resta quando tutto tace |
 | **Durata** | Tempo misurato |
 
 Il riquadro **Ultimi 60 secondi** mostra l'andamento recente. Con la visualizzazione **Andamento** non
 compare, perché il grafico è già in alto.
+
+### Che cos'è il Leq
+
+Il **Leq**, o *livello equivalente*, riassume in un solo numero un rumore che sale e scende. È il livello che avrebbe un
+suono **sempre uguale**, della stessa durata, con la stessa energia sonora totale.
+
+Non è la media dei numeri che leggi sullo schermo: i momenti forti pesano molto di più. Ecco due esempi.
+
+| Che cosa succede in un'ora | Media semplice | Leq |
+|---|---|---|
+| 30 minuti a 60 dB e 30 minuti a 80 dB | 70 dB | **77 dB** |
+| 59 minuti a 50 dB e un minuto a 90 dB | circa 51 dB | **circa 72 dB** |
+
+Nel secondo caso basta un minuto molto rumoroso per alzare il Leq di tutta l'ora.
+
+- Il Leq parte da **Avvia** e si assesta con il tempo: per un rumore variabile misura abbastanza a lungo.
+- Quando lo riporti, scrivi anche la durata, per esempio "Leq 77 dBA in un'ora".
+- **LAeq** è il Leq in dBA. Il **Leq mobile** considera solo gli ultimi minuti e serve per il
+  [limite dell'evento](#limite-dellevento).
 
 ### Messaggi di stato
 
@@ -256,7 +278,7 @@ Compaiono sotto i pulsanti delle visualizzazioni.
 | **Calibrato (+1,5 dB)** | La correzione indicata è attiva |
 | **Troppo forte per questo microfono: il livello reale è più alto** | Il segnale è al limite. Allontanati dalla sorgente: i valori di quel momento non sono validi |
 | **Nessun segnale: il microfono è bloccato o silenziato** | Controlla l'interruttore del microfono nelle impostazioni rapide di Android e le altre app |
-| **Oltre la soglia di … dBA** | È attivo l'[avviso di soglia](#4-avviso-di-soglia) |
+| **Oltre la soglia di … dBA** | È attivo l'[avviso di soglia](#impostare-lavviso) |
 | **Impossibile aprire il microfono** | Forse lo sta usando un'altra app: chiudila e riprova |
 
 ### Note durante la misura
@@ -293,13 +315,14 @@ Per misure di molte ore vedi [Giorno e notte](#giorno-e-notte). Se la misura si 
 ### Dose ed esposizione
 
 Il riquadro **Esposizione in questa sessione** stima quanto rumore hai ricevuto, usando il livello
-A medio di ogni secondo.
+A medio di ogni secondo. Contano insieme il livello e il tempo: un suono più forte raggiunge prima il limite. La **dose**
+è la parte già usata del rumore ammesso in un giorno: 50% vuol dire metà, oltre 100% il limite è superato.
 
 | Valore | Riferimento | Regola |
 |---|---|---|
 | **Dose NIOSH** | 100% dopo 8 ore a 85 dBA | Ogni 3 dB in più il tempo si dimezza |
 | **Dose OSHA** | 100% dopo 8 ore a 90 dBA | Ogni 5 dB in più il tempo si dimezza |
-| **LEX,8h** | Livello riportato a una giornata di 8 ore | Suppone silenzio per il resto della giornata |
+| **LEX,8h** | Il rumore ricevuto, distribuito su una giornata di 8 ore | Suppone silenzio per il resto della giornata |
 
 NIOSH e OSHA sono due enti degli Stati Uniti. In entrambe le dosi i secondi sotto 80 dBA non contano.
 
@@ -320,12 +343,18 @@ Un'ora a 85 dBA, da sola, corrisponde a un LEX,8h di circa 76 dB.
 
 ---
 
-## 4. Avviso di soglia
+## 4. Avviso di soglia e limite dell'evento
 
-Segnala quando il rumore resta oltre un livello scelto da te. È utile, per esempio, in una sala prove, in
-un'aula o durante un evento.
+Sono due controlli diversi, che puoi usare anche insieme. Li trovi entrambi nella scheda **Misura**.
 
-L'avviso è **silenzioso**, perché il microfono misurerebbe anche il suono dell'avviso.
+| Confronto | Avviso di soglia | Limite dell'evento |
+|---|---|---|
+| **Che cosa controlla** | Il livello di adesso | La media degli ultimi minuti |
+| **Quando serve** | Sapere subito che c'è troppo rumore, per esempio in un'aula o in una sala prove | Restare in un limite durante un concerto o una serata |
+| **Che cosa fa** | Messaggio, notifica e, se vuoi, vibrazione | Mostra quanto margine resta e prevede quando superi il limite |
+
+Nessuno dei due suona, perché il microfono misurerebbe anche l'avviso. Il limite dell'evento non manda notifiche: va
+guardato sullo schermo.
 
 ### Impostare l'avviso
 
@@ -357,24 +386,31 @@ L'app confronta con la soglia il livello medio di ogni secondo.
 Se cambi soglia o durata durante la misura, i due conteggi ripartono da zero. Se l'avviso è acceso quando
 fermi la misura, i conteggi compaiono anche nel [rapporto PDF](#rapporto-pdf).
 
-[↑ Torna all'indice](#indice)
-
 ### Limite dell'evento
 
 <img src="manuale/evento.webp" alt="Media degli ultimi 5 minuti con limite, margine e previsione, e sotto le impostazioni" width="300">
 
-Durante un concerto o una serata conta di solito la media degli ultimi minuti, non il singolo colpo. In **Misura**,
-nel riquadro **Limite dell'evento**, attiva **Controlla il livello medio** e scegli:
+Durante un concerto o una serata conta di solito la media degli ultimi minuti, non il singolo colpo. Questa media è un
+[Leq](#che-cosè-il-leq) **mobile**: ogni secondo aggiunge il suono nuovo e dimentica quello più vecchio.
 
-- la durata della media: 1, 5, 15, 30 o 60 minuti;
-- la ponderazione, dBA o dBC;
-- il limite, da 60 a 120 dB.
+1. In **Misura** scorri fino a **Limite dell'evento** e attiva **Controlla il livello medio**.
+2. In **Media degli ultimi** scegli 1, 5, 15, 30 o 60 minuti.
+3. Scegli dBA o dBC, come indicato dalla regola che devi rispettare.
+4. Sposta il cursore sul limite, da 60 a 120 dB.
+5. Premi **Avvia**. La media compare sotto lo strumento.
 
-Sotto lo strumento compare la media, aggiornata ogni secondo, con il **margine** rimasto. Una frase dice che cosa
-succede se il livello resta quello degli ultimi secondi: tra quanto superi il limite o, se lo hai superato, tra
-quanto rientri. È una stima, non tiene conto di come cambierà la musica.
+**Come leggerlo.** Nell'esempio la media degli ultimi 5 minuti è 92,6 dBA e il limite è 95. Il **margine** è quindi
++2,4 dB: è quanto manca al limite. Se è negativo, lo hai già superato.
 
-Finché non è passato tutto il tempo scelto, la media riguarda solo i minuti già misurati.
+La frase sotto fa una previsione, supponendo che il livello resti quello degli ultimi secondi:
+
+- **Se continui così, superi il limite tra…**: hai quel tempo per abbassare;
+- **Se continui così, resti nel limite**: va bene così;
+- **Oltre il limite. Se continui così, rientri tra…**: il livello attuale è già abbastanza basso;
+- **Oltre il limite, e a questo livello non rientri**: devi abbassare.
+
+È una stima: non sa come cambierà la musica. Finché non è passato tutto il tempo scelto, la media riguarda solo i minuti
+già misurati.
 
 **I colori** del livello seguono questo limite: rosso dal limite in su, ambra nei 3 dB sotto. Vale solo per la
 ponderazione del limite; le altre conservano i colori abituali.
@@ -384,17 +420,22 @@ ponderazione del limite; le altre conservano i colori abituali.
 
 ### Differenza tra regia e pubblico
 
-Se il telefono sta in regia ma il limite vale dove sta il pubblico, l'app può aggiungere la differenza. Per misurarla:
+La regia è il punto da cui il fonico comanda l'impianto. Spesso il telefono sta lì, ma il limite vale dove sta il
+pubblico, e lì il suono può essere più forte o più debole. L'app misura questa differenza una volta e poi la aggiunge
+alla media. Per esempio, con 90 dBA in regia e 94 dal pubblico la differenza è +4 dB.
 
-1. Fai suonare dall'impianto un **rumore rosa** costante e avvia una misura.
+1. Fai suonare dall'impianto un **rumore rosa** costante, cioè un fruscio sempre uguale, e avvia una misura.
 2. In regia premi **1. Misura in regia** e tieni fermo il telefono per 10 secondi.
 3. Senza toccare il volume, vai dove il pubblico sente più forte e premi **2. Misura dal pubblico**.
 
 L'app ricava una differenza per dBA e una per dBC, perché i bassi si distribuiscono in modo diverso. Puoi anche
-scriverle a mano con **−0,5** e **+0,5**, o tornare a zero con **Azzera la differenza**. Rifai la misura se sposti il telefono o le casse.
+scriverle a mano con **−0,5** e **+0,5**, o tornare a zero con **Azzera la differenza**.
+Rifai la misura se sposti il telefono o le casse.
 
 La differenza vale per la media, il margine e i colori. Il livello mostrato, il Leq della sessione e i file salvati
 restano quelli misurati dal telefono.
+
+[↑ Torna all'indice](#indice)
 
 ---
 
@@ -420,7 +461,7 @@ Prima di iniziare:
 Premi **Riquadri** in alto a destra. Il livello c'è sempre, il resto lo scegli tu e l'app se lo ricorda:
 
 - **Leq e massimo**, **Picco C**, **Durata**, **Data e ora**;
-- **Soglia**: se l'[avviso di soglia](#4-avviso-di-soglia) è acceso, scrive la soglia e il numero di superamenti.
+- **Soglia**: se l'[avviso di soglia](#impostare-lavviso) è acceso, scrive la soglia e il numero di superamenti.
   Il livello diventa rosso quando il valore in dBA raggiunge la soglia, anche per un istante;
 - **Ultimi 60 secondi**: il grafico dell'ultimo minuto, con la soglia tratteggiata se guardi i dBA;
 - **Spettro**: le barre in terzi d'ottava.
@@ -472,7 +513,15 @@ che nel frattempo continua.
 
 ## 6. Scheda Spettro
 
-Mostra da quali frequenze è composto il suono. Serve una misura in corso: puoi premere **Avvia** anche da
+Mostra da quali frequenze è composto il suono, cioè quanto è basso o acuto. La frequenza si misura in hertz (Hz):
+
+| Zona | Frequenze, circa | Esempi |
+|---|---|---|
+| **Bassi** | 20 – 250 Hz | Ronzii elettrici, motori, grancassa |
+| **Medi** | 250 – 2000 Hz | Gran parte della voce |
+| **Acuti** | 2000 – 20 000 Hz | Fischi, piatti, sibili |
+
+Serve una misura in corso: puoi premere **Avvia** anche da
 qui. Tutti i livelli di questa scheda sono in dBZ, cioè senza ponderazione, qualunque sia la scelta fatta
 in **Misura**.
 
@@ -485,12 +534,16 @@ sentono poco, come traffico lontano o ventilazione.
 
 <img src="manuale/spettro.webp" width="300" alt="Bande in terzi d'ottava e, sotto, lo spettrogramma degli ultimi 60 secondi">
 
-Divide il suono in 28 bande, da 31,5 Hz a 16 kHz. È la vista più adatta per capire se un rumore è
-soprattutto basso, medio o acuto.
+Divide il suono in 28 gruppi di frequenze vicine, da 31,5 Hz a 16 kHz. Ogni colonna è un gruppo: **più è alta, più
+quella parte del suono è forte**. A sinistra ci sono i bassi, a destra gli acuti.
+
+È la vista più adatta per capire se un rumore è soprattutto basso, medio o acuto. Si chiamano terzi d'ottava perché
+ne servono tre per raddoppiare la frequenza, cioè per salire di un'ottava.
 
 ### Spettro FFT
 
-Premi **FFT** per una vista molto più fine, con una riga ogni 2,9 Hz circa.
+È come una lente d'ingrandimento sulle frequenze: serve per trovare il valore esatto di un fischio o di un ronzio. Premi
+**FFT** per aprirla. Ha una riga ogni 2,9 Hz circa e un suono costante vi appare come una punta stretta.
 
 <img src="manuale/fft.webp" width="300" alt="Spettro FFT con un tono a 440 Hz, scelta dell'intervallo, media, tenuta dei massimi e toni principali">
 
@@ -552,7 +605,8 @@ non è un riferimento valido.
 
 ### Preparare il confronto
 
-1. Usa una cassa che riproduca un **rumore rosa** costante, tra 70 e 85 dB.
+1. Usa una cassa che riproduca un **rumore rosa** costante, tra 70 e 85 dB. È un fruscio simile a una cascata: lo trovi
+   nel [Generatore](#generatore-di-segnali).
 2. Metti i microfoni dei due strumenti affiancati, a pochi centimetri e alla stessa distanza dalla cassa,
    almeno un metro.
 3. Imposta la stessa ponderazione sui due strumenti, di solito A, e la stessa velocità, meglio Slow.
@@ -810,12 +864,28 @@ numeri possono risultare sbagliati.
 
 In alto scegli tra **Riverbero**, **Generatore**, **Piantina** e **Giorno e notte**.
 
+### Quale strumento usare
+
+| Vuoi sapere o fare | Strumento |
+|---|---|
+| Quanto rimbomba una stanza | [Riverbero](#tempo-di-riverbero) |
+| Produrre un suono di prova per una cassa o un impianto | [Generatore](#generatore-di-segnali) |
+| Se il suono arriva uguale in tutta la sala | [Piantina](#piantina) |
+| Quanto rumore c'è di giorno, di sera e di notte | [Giorno e notte](#giorno-e-notte) |
+
+Altri strumenti sono nelle schede dedicate: l'[avviso di soglia e il limite dell'evento](#4-avviso-di-soglia-e-limite-dellevento)
+in **Misura**, la [ricerca di un fischio](#trovare-un-fischio-o-un-ronzio) in **Spettro** e il
+[confronto tra due misure](#confrontare-due-misure) in **Storico**.
+
 ### Tempo di riverbero
 
 <img src="manuale/riverbero.webp" width="300" alt="Risultato del riverbero: 0,79 secondi e il tempo per ogni ottava da 125 Hz a 8 kHz">
 
-Il tempo di riverbero (RT60) dice in quanti secondi il suono cala di 60 dB dopo che la sorgente si ferma. Più è
-lungo, più la stanza rimbomba. Non dipende dal livello assoluto, quindi va bene anche senza calibrazione.
+Il riverbero è la coda che un suono lascia nella stanza dopo che è finito. Questo strumento la misura in secondi: **più il
+numero è alto, più la stanza rimbomba**. In termini tecnici è il tempo in cui il suono cala di 60 dB, e si chiama RT60.
+
+Serve, per esempio, per capire se una sala è adatta al parlato o se i pannelli montati hanno fatto effetto. Va bene
+anche senza calibrazione, perché conta quanto in fretta cala il suono e non quanto è forte.
 
 1. Premi **Avvia**, poi **Misura il riverbero**.
 2. Resta in silenzio mentre l'app misura il rumore di fondo, per circa due secondi.
@@ -823,30 +893,53 @@ lungo, più la stanza rimbomba. Non dipende dal livello assoluto, quindi va bene
 4. Non fare altri rumori finché compare il risultato.
 5. Ripeti in altri punti della stanza con **Aggiungi un'altra misura**: l'app calcola la media.
 
-Se il suono era troppo debole, anche per un rumore della stanza, l'app non lo conta e torna in ascolto.
+Se un colpo è venuto male, **Togli l'ultima** lo elimina. **Ricomincia** cancella tutto.
 
-Il numero grande è la media delle ottave di 500 Hz e 1 kHz. Sotto trovi il tempo di ogni ottava da 125 Hz a
-8 kHz e la curva di decadimento dell'ultima misura.
+**Come leggere il numero grande.** Questi valori sono solo un orientamento, perché il tempo giusto dipende anche dalla
+grandezza della stanza:
 
-Un trattino indica che il suono non superava abbastanza il rumore di fondo in quella banda: servono almeno
-35 dB. Un palloncino funziona meglio delle mani, soprattutto alle frequenze basse, che restano le meno precise.
+| Tempo | Che cosa si sente |
+|---|---|
+| Fino a circa 0,5 secondi | Suono asciutto, parole chiare: una camera arredata |
+| Da 0,5 a 1 secondo | Una stanza normale, o un'aula |
+| Da 1 a 2 secondi | Rimbombo evidente: parlato più faticoso, spesso gradito per la musica |
+| Oltre 2 secondi | Coda lunga: una chiesa, una palestra vuota |
 
-Il calcolo usa la risposta all'impulso integrata, su un calo di 30 dB (T30) o di 20 dB (T20), come nella norma
-ISO 3382. I risultati restano finché l'app è aperta: usa **Condividi** per conservarli.
+**Gli altri valori.** Sotto trovi il tempo separato per suoni bassi (125 Hz), medi e acuti (8 kHz): una stanza può
+rimbombare solo sui bassi. Il numero grande è la media di 500 Hz e 1 kHz. La curva mostra come si è spento l'ultimo suono.
+
+**Se manca un valore.** Un trattino indica che in quella banda il colpo non era abbastanza più forte del rumore di fondo:
+servono almeno 35 dB. Un palloncino funziona meglio delle mani, soprattutto per i bassi, che restano i meno precisi.
+Se tutto il colpo era troppo debole, l'app non lo conta e torna in ascolto.
+
+I risultati restano finché l'app è aperta: usa **Condividi** per conservarli.
+
+*Per i tecnici:* il calcolo usa la risposta all'impulso integrata, su un calo di 30 dB (T30) o di 20 dB (T20), come nella
+norma ISO 3382.
 
 ### Generatore di segnali
 
 <img src="manuale/generatore.webp" width="300" alt="Generatore di segnali con tono a 1000 Hz, livello, scelta del canale e pulsante Riproduci">
 
-| Segnale | A cosa serve |
-|---|---|
-| **Rumore rosa** | Calibrare e regolare un impianto: ha la stessa energia in ogni ottava |
-| **Rumore bianco** | Provare gli acuti: ha la stessa energia a ogni frequenza |
-| **Tono** | Cercare risonanze e vibrazioni, da 20 Hz a 20 kHz |
-| **Sweep** | Sentire tutta la gamma, da 20 Hz a 20 kHz in 10 secondi |
+Fa uscire dal telefono un suono di prova, da mandare a una cassa o a un impianto. Serve perché per calibrare o regolare
+ci vuole un suono conosciuto e sempre uguale, e la musica non lo è.
 
-Collega una cassa con il cavo, USB o Bluetooth: l'altoparlante del telefono non riproduce i bassi. Puoi usare il
-canale sinistro, il destro o entrambi. Se è in corso una misura, vedi anche il livello letto dal microfono.
+| Segnale | Che cosa senti | A cosa serve |
+|---|---|---|
+| **Rumore rosa** | Un fruscio pieno, come una cascata | Calibrare, regolare un impianto, misurare una sala |
+| **Rumore bianco** | Un fruscio più acuto, come una radio senza stazione | Provare gli acuti |
+| **Tono** | Una sola nota fissa, da 20 Hz a 20 kHz | Trovare che cosa vibra o risuona a quella nota |
+| **Sweep** | Una nota che sale dal basso all'acuto in 10 secondi, poi ricomincia | Sentire se una cassa riproduce tutta la gamma |
+
+1. Collega una cassa con il cavo, USB o Bluetooth: l'altoparlante del telefono non riproduce i bassi.
+2. Abbassa il volume del telefono e della cassa.
+3. Scegli il segnale. Per il **Tono** scegli anche la frequenza, con il cursore o con i pulsanti.
+4. Scegli **Sinistra**, **Entrambi** o **Destra**, per provare una cassa alla volta o tutte e due.
+5. Premi **Riproduci** e alza il volume poco per volta. **Ferma il suono** lo interrompe.
+
+**Livello** dice quanto è forte il segnale che esce dal telefono, in dBFS. Zero è il massimo e i numeri sono negativi:
+−10 è più forte di −20. Non sono i decibel che senti nella stanza, che dipendono anche dal volume e dalla cassa. Per
+conoscerli avvia una misura: compare **Misurato dal microfono**.
 
 > [!WARNING]
 > Parti sempre a volume basso. Un segnale forte può danneggiare l'udito e gli altoparlanti.
@@ -857,32 +950,54 @@ Il suono si ferma se esci dall'app, spegni lo schermo, stacchi il cavo o un'altr
 
 <img src="manuale/piantina.webp" width="300" alt="Piantina di una sala con sei punti colorati e la differenza in decibel dalla mediana">
 
-Mostra come cambia il livello in una sala o in un locale.
+Disegna una mappa dei livelli di una sala o di un locale: misuri in vari punti e vedi dove il suono è più forte e dove è
+più debole. Serve, per esempio, per sistemare le casse in modo che tutti sentano allo stesso modo.
 
-1. Premi **Nuova piantina**, scrivi un nome e scegli un'immagine: una pianta, un disegno o una foto.
+1. Premi **Nuova piantina**, scrivi un nome e scegli un'immagine: una pianta, un disegno fatto a mano o una foto.
 2. Avvia la misura e fai partire un suono costante, per esempio rumore rosa da un altro dispositivo.
 3. Tocca la piantina nel punto in cui ti trovi. Con due dita la ingrandisci.
-4. Scegli 5, 10 o 30 secondi e premi **Misura qui**.
-5. Spostati e ripeti.
+4. Scegli 5, 10 o 30 secondi e premi **Misura qui**. Resta fermo e in silenzio.
+5. Spostati e ripeti, senza toccare il volume.
 
-**Livello** colora i punti in base ai dBA. **Uniformità** mostra la differenza dalla mediana: verde entro 3 dB,
-ambra entro 6, rosso oltre. Tocca un punto per vedere i dettagli, aggiungere una nota o eliminarlo.
-**Condividi** crea un'immagine con piantina, punti e legenda.
+Puoi guardare i punti in due modi:
+
+- **Livello** mostra i dBA di ogni punto: verde sotto 70, ambra da 70 a 85, rosso oltre.
+- **Uniformità** mostra quanto ogni punto si allontana dal valore centrale della sala: +4 vuol dire 4 dB più forte, −4
+  più debole. È verde entro 3 dB, ambra entro 6, rosso oltre. **Se i punti sono tutti verdi, il suono arriva quasi
+  uguale dappertutto.**
+
+Il valore centrale si chiama *mediana*: metà dei punti è più forte e metà più debole.
+
+Tocca un punto per vedere i dettagli, aggiungere una nota o eliminarlo. **Condividi** crea un'immagine con piantina,
+punti e legenda.
 
 ### Giorno e notte
 
 <img src="manuale/monitoraggio.webp" width="300" alt="Lden, livelli di giorno, sera e notte e grafico dei livelli ora per ora">
 
-Serve per misure lunghe, per esempio il rumore del traffico o dei vicini.
+Misura per molte ore e ti dice quanto rumore c'è in ogni parte della giornata, per esempio quello del traffico o dei
+vicini. È una misura normale, che si può fermare da sola: alla fine la trovi nello **Storico**.
 
-1. Scegli dopo quanto la misura si ferma da sola: 1, 8 o 24 ore, 7 giorni o mai. La scelta resta attiva anche per
+1. In **Ferma da sola dopo** scegli 1, 8 o 24 ore, 7 giorni o **Mai**. La scelta resta attiva anche per
    le misure successive e **Misura** te la ricorda.
 2. Scegli gli orari: **Italia** (giorno dalle 6, sera dalle 20, notte dalle 22) o **Europa** (7, 19 e 23).
-3. Collega il caricabatterie e togli a SPL Sense le limitazioni della batteria.
+3. Collega il caricabatterie. Con **Impostazioni della batteria** togli a SPL Sense le limitazioni, altrimenti Android può
+   chiudere l'app.
 4. Premi **Avvia** e spegni lo schermo.
 
-**Lden** riassume l'intera giornata: aggiunge 5 dB ai livelli della sera e 10 dB a quelli della notte, quando il
-rumore disturba di più. Compare quando ogni periodo è stato misurato almeno in parte ed è completo dopo 24 ore.
+| Valore | Che cosa indica |
+|---|---|
+| **Giorno (Lday)** | Livello medio nelle ore di giorno |
+| **Sera (Levening)** | Livello medio nelle ore di sera |
+| **Notte (Lnight)** | Livello medio nelle ore di notte |
+| **Lden** | Un solo numero per tutta la giornata, in cui sera e notte pesano di più |
+
+I livelli medi sono dei [Leq](#che-cosè-il-leq) in dBA. Sotto ogni periodo leggi quanto tempo è stato misurato. Il grafico
+mostra il livello medio di ogni ora, da mezzanotte a sinistra.
+
+**Perché il Lden è più alto della media.** Lo stesso rumore disturba di più quando si riposa: il calcolo aggiunge quindi
+5 dB ai livelli della sera e 10 dB a quelli della notte. Compare quando ogni periodo è stato misurato almeno in parte ed è
+completo dopo 24 ore.
 
 Il Lden previsto dalla legge è una media annuale, misurata all'esterno con strumenti certificati: quello dell'app
 vale solo per le ore misurate.
@@ -928,10 +1043,10 @@ telefono e versione di Android.
 - L'audio viene analizzato sul telefono, non viene registrato né inviato.
 - L'app non chiede l'accesso a Internet e non usa account o pubblicità.
 - La posizione viene salvata solo se accendi l'opzione, e si può spegnere in ogni momento.
-- Storico, piantine e calibrazione restano nella memoria privata dell'app. PDF, CSV, foto e video escono dal telefono solo
-  se li condividi tu o se un'altra app, come quella della galleria, li sincronizza.
-- Se il backup di Android è attivo, può includere lo storico, comprese le posizioni salvate, e le piantine, ma non le foto. La calibrazione è esclusa, perché vale solo per
-  quel telefono.
+- Storico, piantine e calibrazione restano nella memoria privata dell'app. PDF, CSV, foto e video escono dal telefono
+  solo se li condividi tu o se un'altra app, come quella della galleria, li sincronizza.
+- Se il backup di Android è attivo, può includere lo storico, comprese le posizioni salvate, e le piantine, ma non le
+  foto. La calibrazione è esclusa, perché vale solo per quel telefono.
 
 [↑ Torna all'indice](#indice)
 
@@ -976,7 +1091,8 @@ non inserire dati personali.
 | **Calibratore acustico** | Apparecchio che produce un tono di livello noto, di solito 94 dB a 1 kHz |
 | **dB** | Decibel. È una scala logaritmica: 3 dB in più corrispondono al doppio dell'energia sonora |
 | **dBA, dBC, dBZ** | Decibel con ponderazione A, C o senza ponderazione |
-| **Dose** | Percentuale dell'esposizione giornaliera ammessa da un criterio, come NIOSH o OSHA |
+| **dBFS** | Forza di un segnale audio rispetto al massimo che il telefono può produrre, che vale 0 |
+| **Dose** | Parte già usata del rumore ammesso in un giorno, secondo un criterio come NIOSH o OSHA |
 | **FFT** | Calcolo che scompone il suono in righe di frequenza molto strette |
 | **Fast, Slow** | Velocità di risposta: 0,125 secondi e 1 secondo |
 | **Hz** | Hertz, oscillazioni al secondo. Più è alto, più il suono è acuto |
@@ -984,14 +1100,20 @@ non inserire dati personali.
 | **LAeq** | Leq in ponderazione A |
 | **LAFmax** | Massimo in ponderazione A con velocità Fast |
 | **LCpeak** | Picco istantaneo in ponderazione C |
-| **Leq** | Livello costante che avrebbe la stessa energia del rumore variabile misurato |
+| **Lday, Levening, Lnight** | Livelli medi di giorno, di sera e di notte |
+| **Leq** | Livello medio di un rumore che varia, in cui i momenti forti pesano di più. [Spiegazione ed esempi](#che-cosè-il-leq) |
 | **Leq mobile** | Leq calcolato solo sugli ultimi minuti, che avanza con il tempo |
 | **Lden** | Livello di un'intera giornata, con 5 dB in più la sera e 10 dB in più la notte |
 | **LEX,8h** | Esposizione al rumore riportata a una giornata di 8 ore |
+| **Margine** | Decibel che mancano al limite dell'evento. Se è negativo, il limite è superato |
+| **Mediana** | Valore centrale: metà dei valori è più alta e metà più bassa |
+| **Picco** | Il punto più alto dell'onda sonora, anche se dura un istante |
 | **Ponderazione** | Filtro che dà un peso diverso alle frequenze |
 | **RT60** | Tempo di riverbero: secondi necessari perché il suono cali di 60 dB |
 | **Rumore rosa** | Fruscio con la stessa energia in ogni ottava, usato per confrontare gli strumenti |
+| **Rumore bianco** | Fruscio con la stessa energia a ogni frequenza: suona più acuto del rumore rosa |
 | **Sessione** | Misura compresa tra **Avvia** e **Ferma e salva** |
 | **SPL** | *Sound Pressure Level*, livello di pressione sonora. Si esprime in decibel rispetto a 20 micropascal, circa il suono più debole che l'orecchio può sentire. Dà il nome all'app |
+| **Sweep** | Nota che sale in modo continuo dai bassi agli acuti |
 
 [↑ Torna all'indice](#indice)

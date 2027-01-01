@@ -55,14 +55,18 @@ h3 { clear: both; }
 /* Sezioni che altrimenti si spezzerebbero o perderebbero la loro schermata. */
 #le-sei-visualizzazioni, #dose-ed-esposizione, #spettro-fft, #scrivendo-il-livello, #taratura-automatica,
 #verificare-il-risultato, #correggere-per-bande, #scattare-una-foto, #rapporto-pdf, #generatore-di-segnali, #piantina,
-#confrontare-due-misure { break-before: page; margin-top: 0; }
+#confrontare-due-misure, #differenza-tra-regia-e-pubblico, #tempo-di-riverbero,
+#giorno-e-notte { break-before: page; margin-top: 0; }
+/* La frase che introduce una tabella resta con la tabella. */
+p:has(+ .table) { break-after: avoid; }
 .table { display: flow-root; break-inside: avoid; }
+[id="13-glossario"] ~ .table td { padding-top: 3.2pt; padding-bottom: 3.2pt; }
 .table:has(img) table { table-layout: fixed; }
 td img { width: 100%; margin-bottom: 3pt; }
 blockquote { display: flow-root; margin: 8pt 0 12pt; padding: 8pt 12pt; background: #eaf2f2; break-inside: avoid; }
 blockquote.warning, blockquote.important { background: #fdf0dc; }
 blockquote p { margin: 0; }
-.toc { list-style: none; counter-reset: chapter; padding: 0; columns: 2; column-gap: 9mm; font-size: 8.8pt; line-height: 1.2; }
+.toc { list-style: none; counter-reset: chapter; padding: 0; columns: 2; column-gap: 9mm; font-size: 8.5pt; line-height: 1.17; }
 .toc ul { list-style: none; padding-left: 10pt; margin: 0.5pt 0 3pt; }
 .toc li { margin-bottom: 0.5pt; }
 .toc > li { counter-increment: chapter; }
