@@ -117,7 +117,7 @@
       </div>
       <p class="small">Il limite giusto dipende dal luogo e dalle regole locali. Questo controllo non sostituisce la misura di un tecnico abilitato.</p>
     </div>
-    <img class="shot" src="img/evento.webp" width="822" height="1908" loading="lazy" alt="Media degli ultimi 5 minuti a 92,6 dBA con limite 95, margine 2,4 dB e tempo previsto prima di superarlo">
+    <img class="shot" src="img/evento.webp" width="822" height="2112" loading="lazy" alt="Media degli ultimi 5 minuti a 92,6 dBA con limite 95, margine 2,4 dB e tempo previsto prima di superarlo">
   </div>
 </section>
 
@@ -127,8 +127,27 @@
     <div class="views tools">
       <figure><img src="img/riverbero.webp" width="822" height="790" loading="lazy" alt="Tempo di riverbero di 0,79 secondi, con il valore di ogni ottava"><figcaption>Tempo di riverbero</figcaption><p class="soft">Fai scoppiare un palloncino: l'app calcola l'RT60 per ottave, da 125 Hz a 8 kHz, e la media di più misure.</p></figure>
       <figure><img src="img/generatore.webp" width="822" height="790" loading="lazy" alt="Generatore di segnali con un tono a 1000 Hz"><figcaption>Generatore di segnali</figcaption><p class="soft">Rumore rosa e bianco, toni e sweep da 20 Hz a 20 kHz, sul canale sinistro, destro o entrambi.</p></figure>
-      <figure><img src="img/piantina.webp" width="822" height="790" loading="lazy" alt="Piantina di una sala con sei punti colorati e la differenza in decibel"><figcaption>Piantina</figcaption><p class="soft">Carica un'immagine della sala, tocca il punto in cui sei e misura. Vedi subito dove il livello non è uniforme.</p></figure>
+      <figure><img src="img/piantina.webp" width="822" height="790" loading="lazy" alt="Piantina di una sala con sei punti colorati e la differenza in decibel"><figcaption>Piantina</figcaption><p class="soft"><a href="#stanza">Disegna la sala</a> o carica un'immagine, tocca il punto in cui sei e misura. Vedi subito dove il livello non è uniforme.</p></figure>
       <figure><img src="img/monitoraggio.webp" width="822" height="790" loading="lazy" alt="Lden e livelli di giorno, sera e notte con il grafico ora per ora"><figcaption>Giorno e notte</figcaption><p class="soft">Misure da un'ora a più giorni, con i livelli di giorno, sera e notte e il valore complessivo Lden.</p></figure>
+    </div>
+  </div>
+</section>
+
+<section class="band ice" id="stanza">
+  <div class="in split even">
+    <div>
+      <h2>Disegna la stanza e misura dove serve</h2>
+      <p class="lead">Non hai una pianta della sala? La crei nell'app in pochi tocchi, con le misure in metri.</p>
+      <div class="ways">
+        <div><h3>La forma</h3><p>Parti da un rettangolo, da una L o da una T e trascina gli angoli. Di ogni parete puoi scrivere la misura esatta.</p></div>
+        <div><h3>Casse, palco e oggetti</h3><p>Aggiungi casse, sub, mixer, pubblico, porte e vetrate. La zona gialla indica dove puntano le casse.</p></div>
+        <div><h3>I livelli, punto per punto</h3><p>Tocca il disegno dove ti trovi e misura per 5, 10 o 30 secondi. Poi condividi la mappa come immagine.</p></div>
+      </div>
+      <p class="small">L'app non calcola quanto suono arriva nei vari punti: lo misuri tu.</p>
+    </div>
+    <div class="pair">
+      <img class="shot" src="img/schizzo-stanza.webp" width="822" height="1640" loading="lazy" alt="Stanza a L con gli angoli da trascinare e le misure delle pareti in metri">
+      <img class="shot" src="img/schizzo-oggetti.webp" width="822" height="1640" loading="lazy" alt="La stessa stanza con palco, casse, sub, pubblico, mixer, porta e vetrata">
     </div>
   </div>
 </section>
@@ -152,7 +171,7 @@
       <p><strong>Non usare SPL Sense per perizie, verifiche di legge o sicurezza sul lavoro.</strong> Il microfono di un telefono non è uno strumento di classe 1 o 2.</p>
       <p>Il confronto con un fonometro reale non è ancora concluso. Senza calibrazione l'app parte dai valori che Android indica ai produttori, e l'errore dipende dal telefono.</p>
       <p>Nei test del software, i filtri A e C rispettano le tolleranze di classe 1 della norma IEC 61672-1 da 31,5 Hz a 16 kHz. Questo riguarda il calcolo, non il microfono.</p>
-      <p>La versione 0.6.0 è stata provata su un solo telefono. Restano da provare, tra l'altro, la taratura automatica con un fonometro vero, il tempo di riverbero con un colpo reale, la posizione all'aperto, i microfoni USB e le misure di molte ore.</p>
+      <p>La versione 0.7.0 è stata provata su un solo telefono. Restano da provare, tra l'altro, la taratura automatica con un fonometro vero, il tempo di riverbero con un colpo reale, la posizione all'aperto, la differenza tra regia e pubblico con un vero impianto, i microfoni USB e le misure di molte ore.</p>
     </div>
   </div>
 </section>

@@ -63,6 +63,9 @@ input::-moz-range-thumb{width:32px;height:32px;box-sizing:border-box;border-radi
 .tools p{margin-top:4px;max-width:34em}
 .split{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:clamp(32px,6vw,90px);align-items:center}
 .split.rev{grid-template-columns:minmax(0,4fr) minmax(0,7fr)}
+.split.even{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.pair .shot{border-radius:20px;border-width:5px}
 .shot{width:100%;max-width:340px;margin-inline:auto;border-radius:26px;border:7px solid var(--line);background:#0c1517}
 .ways{margin-top:36px;display:grid;gap:26px}
 .ways p{max-width:36em;margin-top:4px}
@@ -80,11 +83,12 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}
 footer p{margin-right:auto}
 footer a{display:inline-flex;align-items:center;min-height:44px}
 @media(max-width:800px){
-  .top,.split,.split.rev,.cols{grid-template-columns:minmax(0,1fr)}
+  .top,.split,.split.rev,.split.even,.cols{grid-template-columns:minmax(0,1fr)}
   .rev .shot,.rev img{order:2}.rev>figure{order:2}
   .views{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 16px}
   .hero nav a:not(.name){display:none}
   .shot{max-width:300px}
+  .pair{gap:12px;max-width:620px;margin-inline:auto}
   .tools{grid-template-columns:minmax(0,1fr);gap:40px}
 }
 @media(max-width:480px){.data div{grid-template-columns:minmax(0,1fr)}.get .btn{width:100%;justify-content:center}}
