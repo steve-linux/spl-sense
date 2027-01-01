@@ -90,6 +90,8 @@ Ogni voce porta alla sezione corrispondente, e a fine capitolo trovi il link per
     - [Tempo di riverbero](#tempo-di-riverbero)
     - [Generatore di segnali](#generatore-di-segnali)
     - [Piantina](#piantina)
+    - [Disegnare la stanza](#disegnare-la-stanza)
+    - [Misurare sulla piantina](#misurare-sulla-piantina)
     - [Giorno e notte](#giorno-e-notte)
 11. [Precisione, limiti e privacy](#11-precisione-limiti-e-privacy)
     - [Quanto fidarsi dei valori](#quanto-fidarsi-dei-valori)
@@ -948,16 +950,55 @@ Il suono si ferma se esci dall'app, spegni lo schermo, stacchi il cavo o un'altr
 
 ### Piantina
 
-<img src="manuale/piantina.webp" width="300" alt="Piantina di una sala con sei punti colorati e la differenza in decibel dalla mediana">
+<img src="manuale/piantina.webp" width="300" alt="Piantina di una sala con i punti misurati, colorati in base al livello">
 
 Disegna una mappa dei livelli di una sala o di un locale: misuri in vari punti e vedi dove il suono è più forte e dove è
 più debole. Serve, per esempio, per sistemare le casse in modo che tutti sentano allo stesso modo.
 
-1. Premi **Nuova piantina**, scrivi un nome e scegli un'immagine: una pianta, un disegno fatto a mano o una foto.
-2. Avvia la misura e fai partire un suono costante, per esempio rumore rosa da un altro dispositivo.
-3. Tocca la piantina nel punto in cui ti trovi. Con due dita la ingrandisci.
-4. Scegli 5, 10 o 30 secondi e premi **Misura qui**. Resta fermo e in silenzio.
-5. Spostati e ripeti, senza toccare il volume.
+Premi **Nuova piantina**, scrivi un nome e scegli come partire:
+
+- **disegni la stanza** nell'app, come spiegato qui sotto. Basta un minuto e non serve altro;
+- **carichi un'immagine**: una pianta che hai già, un disegno fatto a mano o una foto. In questo caso passa subito a
+  [Misurare sulla piantina](#misurare-sulla-piantina).
+
+### Disegnare la stanza
+
+Una volta aperto lo schizzo, in alto trovi tre passi: **Stanza**, **Oggetti** e **Misura**. Puoi andare avanti e indietro
+quando vuoi.
+
+**1. Stanza.** Dai la forma giusta alla sala:
+
+1. Parti dalla forma più simile: **Rettangolo**, **A L** o **A T**.
+2. Trascina gli angoli con il dito. Le pareti restano dritte.
+3. Per una misura precisa tocca una parete e correggi i metri con **− 0,5** e **+ 0,5**.
+
+Se la stanza ha una rientranza, tocca la parete e premi **Aggiungi un angolo**. Se ha pareti oblique, accendi **Angoli
+liberi**. Le misure non devono essere perfette: servono a riconoscere i punti e non cambiano i decibel.
+
+**2. Oggetti.** Aggiungi quello che conta per il suono. I più usati sono subito visibili, gli altri sono in **Tutti**:
+
+| Gruppo | Oggetti |
+|---|---|
+| **Impianto** | Cassa, line array, subwoofer, monitor da palco, mixer |
+| **Sala** | Palco, pubblico, tavolo, bancone |
+| **Struttura** | Porta, vetrata, tenda, colonna, balconata |
+| **Altro** | Etichetta, per scrivere quello che vuoi |
+
+- Tocca un oggetto per metterlo nella stanza, poi trascinalo al suo posto. Porte, vetrate e tende restano sulle pareti.
+- Tocca un oggetto già presente per usare **Gira**, **Copia** o **Togli**. Alcuni si possono anche ingrandire.
+- La zona gialla davanti alle casse mostra **dove puntano**. È solo un'indicazione: l'app non calcola il suono che
+  arriva nei vari punti, quello lo misuri tu.
+
+**Annulla** torna indietro di un passo.
+
+**3. Misura.** Lo schizzo è pronto: continua qui sotto.
+
+### Misurare sulla piantina
+
+1. Avvia la misura e fai partire un suono costante, per esempio rumore rosa da un altro dispositivo.
+2. Tocca la piantina nel punto in cui ti trovi. Con due dita la ingrandisci.
+3. Scegli 5, 10 o 30 secondi e premi **Misura qui**. Resta fermo e in silenzio.
+4. Spostati e ripeti, senza toccare il volume.
 
 Puoi guardare i punti in due modi:
 
