@@ -5,9 +5,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -107,19 +111,39 @@ fun SketchEditor(sketch: RoomSketch, furnishing: Boolean, modifier: Modifier = M
     var selected by remember(furnishing) { mutableStateOf<Int?>(null) }
     // The walls and objects can go away under the selection, for example with an undo.
     val chosen = selected?.takeIf { it in if (furnishing) sketch.objects.indices else sketch.corners.indices }
-    Column(modifier.padding(top = 8.dp)) {
-        SketchCanvas(sketch, furnishing, chosen, { selected = it }, onChange, Modifier.weight(1f).fillMaxWidth())
-        Column(
-            // Always as tall, so the drawing does not jump when the tools change.
-            Modifier.fillMaxWidth().height(236.dp).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            when {
-                furnishing && chosen != null -> ObjectTools(sketch, chosen, onChange) { selected = it }
-                furnishing -> ObjectShelf(sketch) { onChange(it); selected = it.objects.lastIndex }
-                chosen != null -> WallTools(sketch, chosen, onChange) { selected = null }
-                else -> RoomTools(sketch, onChange)
-            }
+    Workbench(
+        modifier.padding(top = 8.dp),
+        // Always as tall, so the drawing does not jump when the tools change.
+        Modifier.height(236.dp),
+        { SketchCanvas(sketch, furnishing, chosen, { selected = it }, onChange, it) },
+    ) {
+        when {
+            furnishing && chosen != null -> ObjectTools(sketch, chosen, onChange) { selected = it }
+            furnishing -> ObjectShelf(sketch) { onChange(it); selected = it.objects.lastIndex }
+            chosen != null -> WallTools(sketch, chosen, onChange) { selected = null }
+            else -> RoomTools(sketch, onChange)
+        }
+    }
+}
+
+/** A drawing with its tools below or, when the phone lies on its side, beside it. */
+@Composable
+internal fun Workbench(
+    modifier: Modifier, toolsHeight: Modifier, drawing: @Composable (Modifier) -> Unit, tools: @Composable ColumnScope.() -> Unit,
+) {
+    BoxWithConstraints(modifier) {
+        if (maxWidth > maxHeight && maxHeight < 420.dp) Row {
+            drawing(Modifier.weight(1f).fillMaxHeight())
+            Column(
+                Modifier.width(320.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp), content = tools,
+            )
+        } else Column {
+            drawing(Modifier.weight(1f).fillMaxWidth())
+            Column(
+                Modifier.fillMaxWidth().then(toolsHeight).verticalScroll(rememberScrollState()).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp), content = tools,
+            )
         }
     }
 }

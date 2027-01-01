@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
@@ -734,6 +735,16 @@ class ScreenTest {
         save("sketch-small")
         compose.onNodeWithText("Oggetti").performClick()
         save("sketch-small-objects")
+    }
+
+    @Test
+    @Config(qualifiers = "+w800dp-h340dp-land")
+    fun roomSketchOnItsSide() {
+        show { PlanContent(Plan("x", "Sala", room = DrawnRoom(RoomSketch().add(RoomItem.STAGE))), Bitmap.createBitmap(90, 70, Bitmap.Config.ARGB_8888), MeterState(), {}, {}, {}, {}) }
+        save("sketch-land")
+        compose.onNodeWithTag("sketch").assertHeightIsAtLeast(180.dp)
+        compose.onNodeWithText("Misura").performClick()
+        compose.onNodeWithTag("plan").assertHeightIsAtLeast(180.dp)
     }
 
     @Test

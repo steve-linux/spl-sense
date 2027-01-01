@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
@@ -203,15 +201,16 @@ fun PlanContent(
                     return@Column
                 }
             }
-            PlanView(
-                plan.points, picture, evenness, spot,
-                onSpot = { if (startedAt == null) spot = it },
-                onPoint = { if (startedAt == null) opened = it },
-                Modifier.weight(1f).fillMaxWidth(),
-            )
-            Column(
-                Modifier.fillMaxWidth().heightIn(max = 330.dp).verticalScroll(rememberScrollState()).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            Workbench(
+                Modifier.weight(1f).fillMaxWidth(), Modifier.heightIn(max = 330.dp),
+                {
+                    PlanView(
+                        plan.points, picture, evenness, spot,
+                        onSpot = { if (startedAt == null) spot = it },
+                        onPoint = { if (startedAt == null) opened = it },
+                        it,
+                    )
+                },
             ) {
                 when {
                     from != null -> {
